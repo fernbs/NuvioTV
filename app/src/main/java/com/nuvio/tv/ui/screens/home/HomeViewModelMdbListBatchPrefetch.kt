@@ -107,7 +107,7 @@ private fun HomeViewModel.isMdbBatchPrefetchEnabled(): Boolean {
     return mdbListRepository.isAvailable(settings) && settings.showOnHero
 }
 
-private fun MetaPreview.toMdbMeta(): Meta = Meta(
+internal fun MetaPreview.toMdbMeta(): Meta = Meta( // TVFREAK
     id = id,
     type = type,
     name = name,
