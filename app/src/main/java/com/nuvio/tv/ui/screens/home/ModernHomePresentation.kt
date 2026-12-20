@@ -34,7 +34,9 @@ internal fun buildModernHomePresentation(
     context: Context,
     maxCatalogRows: Int? = null
 ): ModernHomePresentationState {
-    val visibleHomeRows = resolveVisibleHomeRows(input)
+    val visibleHomeRows = com.nuvio.tv.ui.screens.home.tvfreak.tvfreakHomeRows( // TVFREAK
+        resolveVisibleHomeRows(input), input.continueWatchingItems
+    )
     val localizedContext = context.withAppLocale()
     val strContinueWatching = localizedContext.getString(R.string.continue_watching)
     val strAirsDate = localizedContext.getString(R.string.cw_airs_date)
