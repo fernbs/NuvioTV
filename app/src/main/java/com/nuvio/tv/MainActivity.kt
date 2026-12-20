@@ -1533,7 +1533,7 @@ private fun LegacySidebarScaffold(
                     modifier = Modifier
                         .fillMaxHeight()
                         .width(drawerWidth)
-                        .background(NuvioTheme.colors.Background)
+                        .background(com.nuvio.tv.ui.screens.home.tvfreak.tvfreakSurface(panel = true)) // TVFREAK
                         .padding(NuvioTheme.spacing.card.outer)
                         .selectableGroup()
                         .onPreviewKeyEvent { keyEvent ->
@@ -2287,18 +2287,7 @@ private fun CollapsedSidebarPill(
     onExpand: () -> Unit
 ) {
     val pillShape = RoundedCornerShape(NuvioRadii.tokens.full)
-    val colors = NuvioTheme.colors
-    val bgElevated = colors.BackgroundElevated
-    val bgCard = colors.BackgroundCard
-    val borderBase = colors.Border
-    val mediaColors = colors.media
-    val pillBackgroundBrush = remember(blurEnabled) {
-        val alpha = if (blurEnabled) 0.65f else 0.96f
-        Brush.verticalGradient(listOf(
-            Color(0xFF1C1C1E).copy(alpha = alpha),
-            Color(0xFF1C1C1E).copy(alpha = alpha)
-        ))
-    }
+    val pillBackgroundBrush = com.nuvio.tv.ui.screens.home.tvfreak.tvfreakSurface(panel = true, blurred = blurEnabled) // TVFREAK
 
     Row(
         modifier = modifier
@@ -2342,7 +2331,7 @@ private fun CollapsedSidebarPill(
                     DrawerItemIcon(
                         iconRes = iconRes,
                         icon = icon,
-                        tint = NuvioTheme.colors.text.onOverlay,
+                        tint = NuvioTheme.colors.Secondary,
                         modifier = Modifier
                             .size(NuvioTheme.sizes.sidebar.leadingVisual - NuvioTheme.spacing.md)
                             .offset(y = (-0.5).dp)
