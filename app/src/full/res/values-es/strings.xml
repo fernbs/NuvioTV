@@ -101,4 +101,34 @@
     <string name="tvfreak_explore">Explorar</string>
     <string name="tvfreak_continue">OK  ·  Continuar</string>
     <string name="tvfreak_open">OK  ·  Abrir</string>
+    <string name="tvfreak_filters">Para ti · Filtros</string>
+    <string name="tvfreak_apply">Aplicar</string>
+    <string name="tvfreak_reset">Restablecer</string>
+    <string-array name="tvfreak_genres">
+        <item>Género</item>
+        <item>Todos</item>
+        <item>Ciencia ficción y fantasía</item>
+        <item>Comedia</item>
+        <item>Acción y aventuras</item>
+        <item>Suspense</item>
+        <item>Drama amable</item>
+    </string-array>
+    <string-array name="tvfreak_eras">
+        <item>Estreno</item>
+        <item>Cualquier año</item>
+        <item>Desde 2020</item>
+        <item>2010–2019</item>
+        <item>Antes de 2010</item>
+    </string-array>
+    <string-array name="tvfreak_formats">
+        <item>Animación</item>
+        <item>Indiferente</item>
+        <item>Excluir</item>
+        <item>Solo animación</item>
+    </string-array>
+    <string-array name="tvfreak_horror">
+        <item>Terror</item>
+        <item>Excluir</item>
+        <item>Permitir</item>
+    </string-array>
 </resources>
