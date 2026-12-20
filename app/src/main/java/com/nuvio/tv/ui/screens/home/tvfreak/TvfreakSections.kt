@@ -9,7 +9,7 @@ import com.nuvio.tv.ui.screens.home.loadCatalogPipeline
 import com.nuvio.tv.ui.screens.home.readCatalogRow
 
 internal const val TVFREAK_ADDON = "com.fernbs.tvfreak"
-private val discovery = setOf("tvf_recs_series", "tvf_recs_movies")
+internal val discovery = setOf("tvf_recs_series", "tvf_recs_movies")
 
 internal enum class TvfreakSection { NOW, SAVED, PICKS, NEXT, LISTS, EXPLORE }
 

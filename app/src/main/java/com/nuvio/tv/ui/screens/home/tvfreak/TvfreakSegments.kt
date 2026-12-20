@@ -11,8 +11,7 @@ import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.ui.unit.dp
 import com.nuvio.tv.ui.theme.NuvioTheme
 
-// Clip the existing track and fill together. The native player keeps its
-// buffered range, chapter marks, animated brush and full-width seek target.
+// Segment loading and settings indicators only. Time-based tracks stay continuous.
 @Composable
 internal fun tvfreakSegments(progress: (() -> Float)? = null): Modifier {
     val start = NuvioTheme.colors.Secondary

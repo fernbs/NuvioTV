@@ -13,6 +13,7 @@ import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
@@ -125,8 +126,11 @@ internal fun TvfreakSpotlight(
                 }
             }
             if (fraction != null) {
-                Spacer(Modifier.fillMaxWidth(.88f).height(5.dp)
-                    .then(tvfreakSegments { fraction }).background(text.copy(alpha = .24f)))
+                Box(Modifier.fillMaxWidth(.88f).height(5.dp).clip(CircleShape)
+                    .background(text.copy(alpha = .24f))) {
+                    Spacer(Modifier.fillMaxHeight().fillMaxWidth(fraction.coerceIn(0f, 1f))
+                        .background(gradient, CircleShape))
+                }
             }
         }
     }

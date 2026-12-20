@@ -17,5 +17,13 @@ internal val tvfreakSlime = ThemeColorPalette(
     focusRingGradient = listOf(lime, mint),
     focusBackground = Color(0xFF22351A),
     background = ink,
-    backgroundCard = Color(0xFF191F1B)
+    backgroundElevated = Color(0xFF141916),
+    backgroundCard = Color(0xFF191F1B),
+    surface = Color(0xFF141916),
+    surfaceVariant = Color(0xFF242D26),
+    panel = Color(0xFF161C18),
+    field = Color(0xFF1E2621),
+    menu = Color(0xFF191F1B),
+    modal = Color(0xFF171D19),
+    playerOverlay = Color(0xDD080D0A)
 )

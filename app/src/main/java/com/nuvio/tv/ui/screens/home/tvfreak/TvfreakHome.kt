@@ -2,6 +2,9 @@ package com.nuvio.tv.ui.screens.home.tvfreak
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.rememberScrollState
+import com.nuvio.tv.ui.screens.home.HomeEvent
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -67,6 +70,9 @@ internal fun TvfreakHome(
             }
         }
     }
+    val profileId by viewModel.profileManager.activeProfileId.collectAsState()
+    var filters by remember(profileId) { mutableStateOf(viewModel.readTvfreakFilters(profileId)) }
+    var editing by remember(profileId) { mutableStateOf(false) }
     val tabsFocus = remember { FocusRequester() }
     val rowsFocus = LocalContentFocusRequester.current
     key(section) {
@@ -74,9 +80,23 @@ internal fun TvfreakHome(
             if (saved.focusedRowKey?.let { it in shown.lookups.rowByKey.map } == true) saved else HomeScreenFocusState()
         }
         content(shown, initialFocus, tabsFocus) {
-            TvfreakTabs(sections, section, tabsFocus) { target ->
+            TvfreakTabs(sections, section, tabsFocus, filters.isNotEmpty(),
+                if (picks.isNotEmpty() || filters.isNotEmpty()) ({ editing = true }) else null
+            ) { target ->
                 if (section == target) rowsFocus.requestFocus() else selected = target
             }
+        }
+    }
+    if (editing) TvfreakFilterDialog(filters, { editing = false }) { changed ->
+        editing = false
+        if (filters != changed) {
+            val prefs = viewModel.pickPreferences(profileId).edit().clear()
+            changed.forEach { (key, value) -> prefs.putString(key, value) }
+            prefs.apply()
+            filters = changed
+            selected = TvfreakSection.PICKS
+            // Start a new native load generation so stale replies cannot undo the filters.
+            viewModel.onEvent(HomeEvent.OnRetry)
         }
     }
 }
@@ -104,6 +124,8 @@ private fun TvfreakTabs(
     sections: List<TvfreakSection>,
     active: TvfreakSection?,
     requester: FocusRequester,
+    filtered: Boolean,
+    edit: (() -> Unit)?,
     choose: (TvfreakSection) -> Unit
 ) {
     val accent = NuvioTheme.colors.Secondary
@@ -112,13 +134,13 @@ private fun TvfreakTabs(
     Row(
         Modifier.fillMaxWidth().height(58.dp)
             .background(Brush.horizontalGradient(listOf(accent.copy(alpha = .09f), base, base)))
-            .padding(start = 52.dp, end = 26.dp),
+            .padding(start = 52.dp, end = 26.dp).horizontalScroll(rememberScrollState()),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(5.dp)
     ) {
         Icon(painterResource(R.drawable.trakt_logo_wordmark), "TVFREAK",
             Modifier.width(110.dp).height(24.dp), tint = accent)
-        Spacer(Modifier.width(14.dp))
+        Spacer(Modifier.width(6.dp))
         for (tab in sections) key(tab) {
             var focused by remember { mutableStateOf(false) }
             val current = tab == active
@@ -150,6 +172,15 @@ private fun TvfreakTabs(
                         .background(gradient, RoundedCornerShape(2.dp)))
                 }
             }
+        }
+        if (edit != null) {
+            var focused by remember { mutableStateOf(false) }
+            Icon(Icons.Default.Tune, stringResource(R.string.tvfreak_filters),
+                Modifier.size(36.dp).onFocusChanged { focused = it.isFocused }
+                    .background(if (focused) accent else accent.copy(alpha = if (filtered) .25f else .08f),
+                        RoundedCornerShape(10.dp))
+                    .clickable(onClick = edit).padding(8.dp),
+                tint = if (focused) NuvioTheme.colors.OnSecondary else if (filtered) accent else NuvioTheme.colors.TextPrimary)
         }
     }
 }
