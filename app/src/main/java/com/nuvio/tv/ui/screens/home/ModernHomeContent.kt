@@ -7,6 +7,8 @@
 package com.nuvio.tv.ui.screens.home
 
 import com.nuvio.tv.ui.theme.NuvioTheme
+import com.nuvio.tv.ui.screens.home.tvfreak.TvfreakSpotlight
+import com.nuvio.tv.ui.screens.home.tvfreak.tvfreakFrame
 
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.core.AnimationSpec
@@ -145,7 +147,9 @@ fun ModernHomeContent(
     scrollToTopTrigger: Int = 0,
     onRequestLazyCatalogLoad: (String) -> Unit = {},
     onRowItemFocusedCallback: (String, Int, Boolean) -> Unit = { _, _, _ -> },
-    blockLeftOnFirstExpandedItem: Boolean = false
+    blockLeftOnFirstExpandedItem: Boolean = false,
+    tvfreakFocus: FocusRequester? = null, // TVFREAK
+    tvfreakHeader: (@Composable () -> Unit)? = null
 ) {
     val onRowItemFocusedPassedDown = rememberUpdatedState(onRowItemFocusedCallback)
     val defaultBringIntoViewSpec = LocalBringIntoViewSpec.current
@@ -1102,12 +1106,14 @@ fun ModernHomeContent(
             }
             val onFirstFrameRenderedLambda = remember { { heroTrailerFirstFrameRendered = true } }
 
+            val frameHeight = screenHeight - rowsViewportHeight
+            val framed = tvfreakHeader != null && !fullScreenBackdrop // TVFREAK
             ModernHeroSection(
                 heroSceneState = heroSceneStateLambda,
                 isFullScreen = isFullScreenLambda,
                 heroMediaWidthPx = heroMediaWidthPx,
                 heroMediaHeightPx = heroMediaHeightPx,
-                modifier = heroMediaModifier,
+                modifier = if (framed) Modifier.tvfreakFrame(frameHeight) else heroMediaModifier,
                 onTrailerEnded = onTrailerEndedLambda,
                 onFirstFrameRendered = onFirstFrameRenderedLambda
             )
@@ -1130,7 +1136,23 @@ fun ModernHomeContent(
                     .fillMaxWidth(MODERN_HERO_TEXT_WIDTH_FRACTION)
             }
 
-            HeroTitleBlock(
+            if (tvfreakHeader != null) { // TVFREAK
+                IsolatedReadScope {
+                    if (trailerContentAlphaState.value > 0.01f) {
+                        Box(Modifier.fillMaxWidth().graphicsLayer { alpha = trailerContentAlphaState.value }) {
+                            TvfreakSpotlight(
+                                row = activeRowKey.value?.let { rowByKey[it] },
+                                item = activeCarouselItemState.value,
+                                enriched = heroSceneStateLambda().preview,
+                                showImdb = uiState.homeImdbRatingsVisibility.showRatings,
+                                showMdb = uiState.mdbListShowOnHero,
+                                height = frameHeight
+                            )
+                            tvfreakHeader()
+                        }
+                    }
+                }
+            } else HeroTitleBlock(
                 previewProvider = {
                     val state = heroSceneStateLambda()
                     if (isRapidHorizontalNav.value || state.enrichmentActive) null
@@ -1273,6 +1295,15 @@ fun ModernHomeContent(
                 isVerticalRowsScrollingState = isVerticalRowsScrollingState,
                 modifier = Modifier
                     .align(Alignment.BottomStart)
+                    .onPreviewKeyEvent { event -> // TVFREAK
+                        if (tvfreakFocus != null && event.type == KeyEventType.KeyDown &&
+                            event.key == Key.DirectionUp && activeRowKey.value == carouselRows.firstOrNull()?.key &&
+                            trailerContentAlphaState.value > 0.01f
+                        ) {
+                            tvfreakFocus.requestFocus()
+                            true
+                        } else false
+                    }
                     .onFocusChanged { contentHasFocus.value = it.hasFocus }
             )
     }
