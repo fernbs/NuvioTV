@@ -108,6 +108,7 @@ object ThemeColors {
             AppTheme.EMERALD -> Emerald
             AppTheme.AMBER -> Amber
             AppTheme.ROSE -> Rose
+            AppTheme.SLIME -> com.nuvio.tv.ui.screens.home.tvfreak.tvfreakSlime // TVFREAK
             AppTheme.WHITE -> White
         }
     }
