@@ -25,7 +25,7 @@ internal fun tvfreakHomeRows(
     }
     return rows.mapNotNull { home ->
         val row = (home as? HomeRow.Catalog)?.row ?: return@mapNotNull home
-        if (row.catalogId !in queueCatalogs || row.addonId != "com.fernbs.tvfreak") return@mapNotNull home
+        if (row.catalogId !in queueCatalogs || row.addonId != TVFREAK_ADDON) return@mapNotNull home
         val visible = row.items.filterNot {
             homeItemStatusKey(it.id, it.apiType) in playing ||
                 (it.imdbId != null && homeItemStatusKey(it.imdbId, it.apiType) in playing)
