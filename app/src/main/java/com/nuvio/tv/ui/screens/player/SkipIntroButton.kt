@@ -227,14 +227,13 @@ fun SkipIntroButton(
                         .fillMaxWidth()
                         .height(NuvioTheme.spacing.xs)
                         .clip(RoundedCornerShape(bottomStart = NuvioTheme.spacing.md, bottomEnd = NuvioTheme.spacing.md))
-                        .then(com.nuvio.tv.ui.screens.home.tvfreak.tvfreakSegments()) // TVFREAK
                         .background(Color.White.copy(alpha = if (controlsVisible || autoHidden || dismissed) 0f else 0.15f))
                 ) {
                     Box(
                         modifier = Modifier
                             .fillMaxWidth(progress.value)
                             .height(NuvioTheme.spacing.xs)
-                            .background(NuvioPrimitives.neutral875.copy(alpha = if (controlsVisible || autoHidden || dismissed) 0f else 0.85f))
+                            .background(NuvioTheme.colors.Secondary.copy(alpha = if (controlsVisible || autoHidden || dismissed) 0f else 0.85f)) // TVFREAK
                     )
                 }
             }
