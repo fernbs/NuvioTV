@@ -90,4 +90,10 @@
     <string name="continue_watching">Continue watching</string>
     <string name="watchlist_added">Saved to Watchlist</string>
     <string name="watchlist_removed">Removed from Watchlist</string>
+    <string name="tvfreak_picks">For you</string>
+    <string name="tvfreak_next">Upcoming</string>
+    <string name="tvfreak_lists">My lists</string>
+    <string name="tvfreak_explore">Explore</string>
+    <string name="tvfreak_continue">OK  ·  Continue</string>
+    <string name="tvfreak_open">OK  ·  Open</string>
 </resources>
