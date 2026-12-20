@@ -4,3 +4,16 @@
 1 ui/screens/home/ModernHomeRows.kt
 1 ui/screens/settings/TrackingProviderDialogs.kt
 2 ui/screens/detail/MetaDetailsScreen.kt
+1 ui/screens/home/ModernHomePresentation.kt
+1 domain/model/AppTheme.kt
+1 ui/theme/ThemeColors.kt
+1 ui/screens/settings/ThemeSettingsScreen.kt
+3 data/local/ThemeDataStore.kt
+2 ui/components/ContinueWatchingSection.kt
+1 ui/screens/detail/EpisodesSection.kt
+1 ui/screens/detail/SharedTrailerOverlay.kt
+2 ui/screens/player/PlayerScreen.kt
+1 ui/screens/player/ChaptersSidePanel.kt
+1 ui/screens/player/LoadingOverlay.kt
+1 ui/screens/player/SkipIntroButton.kt
+1 ui/screens/settings/SettingsValueRows.kt
