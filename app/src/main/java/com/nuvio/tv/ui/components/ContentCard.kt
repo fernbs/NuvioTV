@@ -614,6 +614,10 @@ fun ContentCard(
                     )
                 }
 
+                com.nuvio.tv.ui.screens.home.tvfreak.TvfreakRatingBadges( // TVFREAK
+                    ratings = item.mdbListRatings, fallback = item.imdbRating, stacked = true, showImdb = showImdbRatings,
+                    modifier = Modifier.align(Alignment.TopStart).padding(NuvioTheme.spacing.sm).zIndex(2f)
+                )
                 if (isWatched) {
                     WatchedMarker(
                         modifier = Modifier
