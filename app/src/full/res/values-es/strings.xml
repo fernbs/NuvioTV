@@ -16,7 +16,7 @@
     <string name="tracking_trakt_progress_required">Disponible cuando TVFREAK es la fuente de progreso de visualización</string>
     <string name="trakt_name">TVFREAK</string>
     <string name="experience_mode_essential_card_subtitle">Configuración enfocada, complementos, aspectos básicos de reproducción, TVFREAK y ajustes de cuenta.</string>
-    <string name="trakt_description">Sincroniza tu lista de deseos, progreso de visualización, continuar viendo, scrobbles y listas personales con TVFREAK.</string>
+    <string name="trakt_description">Guarda títulos en Por empezar. Cuando empieces a verlos pasarán a Seguir viendo. Tus listas personales se mantienen aparte.</string>
     <string name="trakt_token_refreshes">El token de acceso de TVFREAK se actualiza en %1$s</string>
     <string name="trakt_login_instruction">Presiona Iniciar sesión para comenzar la autenticación de dispositivo de TVFREAK. Un código QR aparecerá aquí.</string>
     <string name="trakt_watch_progress_dialog_subtitle">Elige si la reanudación y continuar viendo deben usar TVFREAK o Nuvio Sync mientras el scrobbling de TVFREAK permanece activo.</string>
@@ -86,4 +86,13 @@
     <string name="trakt_awaiting_instruction">Escanea el QR o ve a la dirección de abajo e introduce este código:</string>
     <string name="trakt_status_enter_activation_code">Introduce el código en la página de activación de TVFREAK</string>
     <string name="tvfreak_season_watched_count">%1$d de %2$d vistos</string>
+    <string name="library_watchlist">Por empezar</string>
+    <string name="continue_watching">Seguir viendo</string>
+    <string name="tv_channel_continue_watching">Seguir viendo</string>
+    <string name="watchlist_added">Guardado en Por empezar</string>
+    <string name="watchlist_removed">Quitado de Por empezar</string>
+    <string name="trakt_library_error_add_watchlist_failed">No se pudo guardar en Por empezar. Comprueba si ya lo has empezado o terminado.</string>
+    <string name="trakt_library_error_remove_watchlist_failed">No se pudo quitar de Por empezar</string>
+    <string name="trakt_library_error_fetch_watchlist_movies">No se pudieron cargar las películas por empezar</string>
+    <string name="trakt_library_error_fetch_watchlist_shows">No se pudieron cargar las series por empezar</string>
 </resources>
