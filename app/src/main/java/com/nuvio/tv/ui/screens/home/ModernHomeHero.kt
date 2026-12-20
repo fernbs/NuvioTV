@@ -141,8 +141,8 @@ internal fun ModernHeroMediaLayer(
     val rawBackdrop by remember { derivedStateOf { heroBackdrop() } }
     val enriching by remember { derivedStateOf { enrichmentActive() } }
     var displayedBackdrop by remember { mutableStateOf(HeroBackdropState.lastDisplayedUrl ?: heroBackdrop()) }
-    if (rawBackdrop != null && rawBackdrop != displayedBackdrop && !enriching) {
-        displayedBackdrop = rawBackdrop!!
+    if (rawBackdrop != displayedBackdrop && !enriching) { // TVFREAK
+        displayedBackdrop = rawBackdrop
     }
     val imageModel = remember(
         localContext,
@@ -159,7 +159,7 @@ internal fun ModernHeroMediaLayer(
     }
     // Keep HeroBackdropState in sync for navigation transitions.
     LaunchedEffect(displayedBackdrop) {
-        displayedBackdrop?.let { HeroBackdropState.update(it) }
+        HeroBackdropState.update(displayedBackdrop)
     }
 
     Box(modifier = modifier) {
@@ -306,6 +306,7 @@ internal fun HeroTitleBlock(
     mdbListRatingOrder: List<String> = com.nuvio.tv.domain.model.MDBListSettings.DEFAULT_RATING_ORDER,
     trailerPlaying: () -> Boolean = { false },
     descriptionAutoScrollEnabled: Boolean = false,
+    compact: Boolean = false, // TVFREAK
     modifier: Modifier = Modifier
 ) {
     // The providers read hero state that is rewritten on every focus move, often with an equal
@@ -321,7 +322,7 @@ internal fun HeroTitleBlock(
     var stablePreview by remember { mutableStateOf<HeroPreview?>(null) }
 
     LaunchedEffect(Unit) {
-        snapshotFlow { Pair(previewProvider(), enrichmentActive()) }.collect { (p, e) ->
+        snapshotFlow { latestPreviewProvider.value() to latestEnrichmentActive.value() }.collect { (p, e) ->
             if (!e && p != null) {
                 if (stablePreview != p) stablePreview = p
             } else if (e) {
@@ -330,7 +331,7 @@ internal fun HeroTitleBlock(
         }
     }
 
-    val displayPreview = if (!isEnriching && currentPreview != null) currentPreview else stablePreview
+    val displayPreview = if (compact || (!isEnriching && currentPreview != null)) currentPreview else stablePreview
     if (displayPreview == null) return
     
     Box(
@@ -344,7 +345,8 @@ internal fun HeroTitleBlock(
             mdbListShowOnHero = mdbListShowOnHero,
             mdbListRatingOrder = mdbListRatingOrder,
             trailerPlaying = trailerPlaying,
-            descriptionAutoScrollEnabled = descriptionAutoScrollEnabled
+            descriptionAutoScrollEnabled = descriptionAutoScrollEnabled,
+            compact = compact
         )
     }
 }
@@ -357,11 +359,13 @@ private fun HeroTitleContent(
     mdbListShowOnHero: Boolean = false,
     mdbListRatingOrder: List<String> = com.nuvio.tv.domain.model.MDBListSettings.DEFAULT_RATING_ORDER,
     trailerPlaying: () -> Boolean = { false },
-    descriptionAutoScrollEnabled: Boolean = false
+    descriptionAutoScrollEnabled: Boolean = false,
+    compact: Boolean
 ) {
     val preview = previewProvider() ?: return
     val highlighterEnabled = LocalRecompositionHighlighterEnabled.current
-    val descriptionMaxLines = 4
+    val descriptionMaxLines = if (compact) 3 else 4
+    val logoHeight = if (compact) 56.dp else 100.dp
     val descriptionScale = if (portraitMode) 0.90f else 1f
     val titleScale = if (portraitMode) 0.92f else 1f
     val metaScale = 1f
@@ -374,7 +378,7 @@ private fun HeroTitleContent(
     val labelMedium = MaterialTheme.typography.labelMedium
     val bodyMedium = MaterialTheme.typography.bodyMedium
     val logoMaxWidthPx = remember(density) { with(density) { 220.dp.roundToPx() } }
-    val logoHeightPx = remember(density) { with(density) { 100.dp.roundToPx() } }
+    val logoHeightPx = with(density) { logoHeight.roundToPx() }
 
     val logoModel = remember(context, preview.logo, logoMaxWidthPx, logoHeightPx) {
         preview.logo?.let {
@@ -418,7 +422,7 @@ private fun HeroTitleContent(
                 contentDescription = preview.title,
                 onError = { logoLoadFailed = true },
                 modifier = Modifier
-                    .height(100.dp)
+                    .height(logoHeight)
                     .widthIn(min = 100.dp, max = 220.dp)
                     .fillMaxWidth(),
                 contentScale = ContentScale.Fit,
@@ -429,7 +433,7 @@ private fun HeroTitleContent(
                 text = preview.title,
                 style = scaledTitleStyle,
                 color = NuvioTheme.colors.TextPrimary,
-                maxLines = 2,
+                maxLines = if (compact) 1 else 2,
                 overflow = TextOverflow.Ellipsis
             )
         }

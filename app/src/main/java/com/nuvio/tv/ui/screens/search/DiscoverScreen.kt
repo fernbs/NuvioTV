@@ -40,7 +40,7 @@ fun DiscoverScreen(
     viewModel: SearchViewModel = hiltViewModel(),
     showBuiltInHeader: Boolean = true,
     onNavigateToDetail: (String, String, String) -> Unit
-) {
+) = com.nuvio.tv.ui.screens.home.tvfreak.TvfreakBrowse { // TVFREAK
     val uiState by viewModel.uiState.collectAsState()
     val watchedMovieIds by viewModel.watchedMovieIds.collectAsState()
     val watchedSeriesIds by viewModel.watchedSeriesIds.collectAsState()

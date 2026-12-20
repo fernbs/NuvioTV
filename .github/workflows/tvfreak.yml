@@ -83,9 +83,31 @@ jobs:
           fi
           echo "TVFREAK_VERSION=${version}" >> "${GITHUB_ENV}"
 
-      - name: Compilar
-        # Sin lint: ahorra 1 o 2 minutos y no cambia la app
-        run: ./gradlew :app:assembleFullRelease -x lintVitalAnalyzeFullRelease -x lintVitalReportFullRelease -x lintVitalFullRelease --stacktrace
+      - name: Probar y compilar la versión firmada
+        run: |
+          ./gradlew :app:testFullReleaseUnitTest \
+            --tests 'com.nuvio.tv.updater.*' --tests 'com.nuvio.tv.ui.screens.home.tvfreak.*' \
+            :app:assembleFullRelease -x lintVitalAnalyzeFullRelease -x lintVitalReportFullRelease -x lintVitalFullRelease --stacktrace
+
+      # Permite preparar la versión en paralelo a las pruebas de la PR.
+      # Solo se publica si dev contiene exactamente los archivos compilados.
+      - name: Verificar el código integrado en dev
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          tree=$(git rev-parse 'HEAD^{tree}')
+          for attempt in {1..31}; do
+            dev=$(gh api "repos/$GITHUB_REPOSITORY/commits/dev")
+            if [[ "$(jq -r '.commit.tree.sha' <<< "$dev")" == "$tree" ]]; then
+              echo "RELEASE_SHA=$(jq -er '.sha' <<< "$dev")" >> "$GITHUB_ENV"
+              exit 0
+            fi
+            if [[ "$GITHUB_REF" == refs/heads/dev || "$attempt" == 31 ]]; then break; fi
+            sleep 20
+          done
+          echo "El código compilado no coincide con dev. Se cancela la publicación." >&2
+          exit 1
 
       - name: Publicar la versión
         env:
@@ -95,5 +117,5 @@ jobs:
           mapfile -t apks < <(find app/build/outputs/apk/full/release -maxdepth 1 -name '*.apk' | sort)
           if (( ${#apks[@]} == 0 )); then echo "No se generó ningún APK." >&2; exit 1; fi
           tag="v${TVFREAK_VERSION}"
-          gh release create "${tag}" "${apks[@]}" --title "TVFREAK ${TVFREAK_VERSION}" \
+          gh release create "${tag}" "${apks[@]}" --target "${RELEASE_SHA:?}" --title "TVFREAK ${TVFREAK_VERSION}" \
             --notes "Versión de Nuvio conectada a TVFREAK. Para instalar en la tele, usa el APK que termina en armeabi-v7a o arm64-v8a (o el universal)." --latest

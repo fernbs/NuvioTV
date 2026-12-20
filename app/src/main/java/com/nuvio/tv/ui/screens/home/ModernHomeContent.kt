@@ -89,7 +89,7 @@ import com.nuvio.tv.ui.util.LocalRecompositionHighlighterEnabled
 import com.nuvio.tv.ui.util.StableList
 import com.nuvio.tv.ui.util.StableRef
 import com.nuvio.tv.ui.util.asStable
-import com.nuvio.tv.ui.util.formatHeroRuntime
+import com.nuvio.tv.ui.screens.home.tvfreak.tvfreakHero
 import com.nuvio.tv.ui.util.recompositionHighlighter
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalDensity
@@ -158,13 +158,10 @@ fun ModernHomeContent(
     val lifecycleOwner = LocalLifecycleOwner.current
     val useLandscapePosters = uiState.modernLandscapePostersEnabled
     val alwaysShowLandscapeClearlogo = uiState.alwaysShowLandscapeClearlogo
-    // TVFREAK home puts the shelves directly below the tabs. Folder detail still uses its hero.
-    val showHero = tvfreakHeader == null
-    val fullScreenBackdrop = showHero && uiState.modernHeroFullScreenBackdropEnabled
+    val fullScreenBackdrop = uiState.modernHeroFullScreenBackdropEnabled
     val trailerPlaybackTarget = uiState.focusedPosterBackdropTrailerPlaybackTarget
     val effectiveAutoplayEnabled =
         uiState.focusedPosterBackdropTrailerEnabled &&
-            (showHero || trailerPlaybackTarget == FocusedPosterTrailerPlaybackTarget.EXPANDED_CARD) &&
             (useLandscapePosters || uiState.focusedPosterBackdropExpandEnabled)
     val landscapeExpandedCardMode =
         useLandscapePosters &&
@@ -718,9 +715,10 @@ fun ModernHomeContent(
 
     val localConfiguration = LocalConfiguration.current
     val screenWidth = localConfiguration.screenWidthDp.dp
-    val screenHeight = localConfiguration.screenHeightDp.dp
 
     BoxWithConstraints(modifier = Modifier.fillMaxSize().background(NuvioTheme.colors.Background)) {
+            val screenHeight = maxHeight
+            val headerHeight = if (tvfreakHeader == null) 0.dp else tvfreakHeaderHeight // TVFREAK
             val posterCardCornerRadius = remember(uiState.posterCardCornerRadiusDp) { uiState.posterCardCornerRadiusDp.dp }
             val rowHorizontalPadding = 52.dp
 
@@ -745,42 +743,13 @@ fun ModernHomeContent(
                     val enrichingId = enrichingItemId.value
                     val enrichmentActive = enrichingId != null && enrichingId == activeItemId
 
+                    val card = activeCarouselItem?.metaPreview
                     val enrichedItem = activeItemId?.let { enrichedPreviews.value[it] }
-                    val enrichedHero = if (enrichedItem != null) {
-                        HeroPreview(
-                            title = enrichedItem.name,
-                            logo = enrichedItem.logo,
-                            description = enrichedItem.description,
-                            contentTypeText = activeCarouselItem?.heroPreview?.contentTypeText,
-                            isSeries = isSeriesType(enrichedItem.apiType),
-                            yearText = extractYearText(enrichedItem.type, enrichedItem.releaseInfo, enrichedItem.released)
-                                ?: activeCarouselItem?.heroPreview?.yearText,
-                            runtimeText = formatHeroRuntime(enrichedItem.runtime)
-                                ?: activeCarouselItem?.heroPreview?.runtimeText,
-                            imdbText = enrichedItem.imdbRating
-                                ?.let { String.format(java.util.Locale.US, "%.1f", it) },
-                            ageRatingText = enrichedItem.ageRating,
-                            statusText = enrichedItem.status,
-                            countryText = enrichedItem.country,
-                            languageText = enrichedItem.language?.uppercase(),
-                            genres = enrichedItem.genres.take(3).asStable(),
-                            poster = enrichedItem.poster,
-                            backdrop = enrichedItem.backdropUrl,
-                            imageUrl = activeCarouselItem?.heroPreview?.imageUrl,
-                            mdbListRatings = enrichedItem.mdbListRatings,
-                            mdbListRatingOrder = enrichedItem.mdbListRatingOrder,
-                            frozenBackdropUrl = activeCarouselItem?.heroPreview?.frozenBackdropUrl,
-                            frozenLogoUrl = activeCarouselItem?.heroPreview?.frozenLogoUrl
-                        )
+                    val enrichedHero = if (card != null && enrichedItem != null) {
+                        card.tvfreakHero(enrichedItem, activeCarouselItem.heroPreview)
                     } else null
+                    val resolvedHero = enrichedHero ?: activeCarouselItem?.heroPreview
 
-                    val resolvedHero = when {
-                        activeCarouselItem == null -> null
-                        enrichmentActive -> activeCarouselItem.heroPreview
-                        enrichedHero != null -> enrichedHero
-                        else -> activeCarouselItem.heroPreview
-                    }
-                    
                     // Only use the real enrichmentActive flag from the ViewModel.
                     // Additionally, if enrichment is enabled but no enriched data exists yet
                     // for this item, treat as pending to avoid showing un-enriched addon data.
@@ -791,20 +760,9 @@ fun ModernHomeContent(
                     val effectiveEnrichmentActive = activeCarouselItem == null || enrichmentActive ||
                         (enrichedHero == null && activeItemId != null && heroEnrichmentEnabled && !enrichmentFailed)
                     
-                    val activeRowKeyVal = activeRowKey.value
-                    val activeRow = activeRowKeyVal?.let { rowByKey[it] }
-                    val activeRowFallbackBackdrop = activeRow?.items?.list?.firstNotNullOfOrNull { item ->
-                        item.heroPreview.backdrop?.takeIf { it.isNotBlank() }
-                    }
-                    
-                    val heroBackdrop = firstNonBlank(
-                        resolvedHero?.backdrop,
-                        resolvedHero?.imageUrl,
-                        resolvedHero?.poster,
-                        activeRowFallbackBackdrop
-                    )
-                    
-                    Triple(heroBackdrop, resolvedHero, effectiveEnrichmentActive)
+                    val heroBackdrop = firstNonBlank(resolvedHero?.backdrop, resolvedHero?.imageUrl, resolvedHero?.poster)
+                    // TVFREAK shows the selected card immediately while extra metadata loads.
+                    Triple(heroBackdrop, resolvedHero, tvfreakHeader == null && effectiveEnrichmentActive)
                 }
             }
 
@@ -840,7 +798,7 @@ fun ModernHomeContent(
                     if (focusKey != null && url != null) "$focusKey::${focusedHeroMediaNonce.intValue}::$url" else null
                 }
             }
-            val collectionHeroVideoUrl = if (showHero) collectionHeroVideoUrlState.value else null
+            val collectionHeroVideoUrl = collectionHeroVideoUrlState.value
             val collectionHeroVideoPlaybackKey = collectionHeroVideoPlaybackKeyState.value
             val isScrollStoppedState = remember(verticalRowListState) {
                 derivedStateOf { !verticalRowListState.isScrollInProgress }
@@ -948,7 +906,7 @@ fun ModernHomeContent(
             }
             val stableHeroSceneStateRef = remember { mutableStateOf<ModernHeroSceneState?>(null) }
 
-            if (showHero) LaunchedEffect(Unit) {
+            LaunchedEffect(liveHeroSceneState) {
                 snapshotFlow {
                     val currentLive = liveHeroSceneState.value
                     val isScrolling = verticalRowListState.isScrollInProgress
@@ -1023,7 +981,7 @@ fun ModernHomeContent(
                 }
             }
 
-            if (showHero) IsolatedReadScope {
+            IsolatedReadScope {
                 currentLiveHeroSceneStateHolder.value = liveHeroSceneState.value
                 isScrollInProgressHolder.value = verticalRowListState.isScrollInProgress
                 isRapidHorizontalNavHolder.value = isRapidHorizontalNav.value
@@ -1056,8 +1014,7 @@ fun ModernHomeContent(
 
             val localDensity = LocalDensity.current
             val rowsViewportHeightFraction = if (useLandscapePosters) 0.49f else 0.52f
-            val rowsViewportHeight = if (showHero) screenHeight * rowsViewportHeightFraction
-                else (maxHeight - tvfreakHeaderHeight).coerceAtLeast(0.dp) // TVFREAK
+            val rowsViewportHeight = (screenHeight - headerHeight).coerceAtLeast(0.dp) * rowsViewportHeightFraction
             val rowTitleLineHeight = MaterialTheme.typography.titleMedium.lineHeight
             val rowTitleHeight = remember(rowTitleLineHeight, localDensity) {
                 with(localDensity) {
@@ -1118,12 +1075,12 @@ fun ModernHomeContent(
             }
             val onFirstFrameRenderedLambda = remember { { heroTrailerFirstFrameRendered = true } }
 
-            if (showHero) ModernHeroSection(
+            ModernHeroSection(
                 heroSceneState = heroSceneStateLambda,
                 isFullScreen = isFullScreenLambda,
                 heroMediaWidthPx = heroMediaWidthPx,
                 heroMediaHeightPx = heroMediaHeightPx,
-                modifier = heroMediaModifier,
+                modifier = heroMediaModifier.padding(top = headerHeight),
                 onTrailerEnded = onTrailerEndedLambda,
                 onFirstFrameRendered = onFirstFrameRenderedLambda
             )
@@ -1139,16 +1096,18 @@ fun ModernHomeContent(
             val shouldPlayTrailerLambda = remember { { shouldPlayCatalogHeroTrailerUpdated || shouldPlayCollectionHeroVideoUpdated } }
             val heroTrailerRenderedLambda = remember { { heroTrailerFirstFrameRenderedUpdated } }
 
-            val heroMetadataModifier = remember(rowHorizontalPadding, rowsViewportHeight) {
+            val heroMetadataModifier = remember(rowHorizontalPadding, rowsViewportHeight, headerHeight) {
                 Modifier
                     .align(Alignment.BottomStart)
-                    .padding(start = rowHorizontalPadding, end = NuvioTheme.spacing.xxxl, bottom = NuvioTheme.spacing.none + rowsViewportHeight + NuvioTheme.spacing.lg)
+                    .padding(start = rowHorizontalPadding, end = NuvioTheme.spacing.xxxl, top = headerHeight, bottom = rowsViewportHeight + NuvioTheme.spacing.lg)
                     .fillMaxWidth(MODERN_HERO_TEXT_WIDTH_FRACTION)
             }
 
             if (tvfreakHeader != null) {
                 tvfreakHeader()
-            } else HeroTitleBlock(
+            }
+            HeroTitleBlock(
+                compact = tvfreakHeader != null,
                 previewProvider = {
                     val state = heroSceneStateLambda()
                     if (isRapidHorizontalNav.value || state.enrichmentActive) null
@@ -1231,7 +1190,7 @@ fun ModernHomeContent(
                 onFastScrollingChanged = onFastScrollingChangedLambda,
                 contentFocusRequester = contentFocusRequester,
                 rowsViewportHeight = rowsViewportHeight,
-                trailingSpace = if (showHero) rowsViewportHeight else NuvioTheme.spacing.xl,
+                trailingSpace = rowsViewportHeight,
                 catalogBottomPadding = NuvioTheme.spacing.none,
                 trailerContentAlpha = stableTrailerContentAlphaLambda,
                 verticalRowBringIntoViewSpec = verticalRowBringIntoViewSpec,

@@ -2,6 +2,7 @@ package com.nuvio.tv.ui.screens.home.tvfreak
 
 import com.nuvio.tv.domain.model.CatalogRow
 import com.nuvio.tv.domain.model.ContentType
+import com.nuvio.tv.domain.model.MDBListRatings
 import com.nuvio.tv.domain.model.MetaPreview
 import com.nuvio.tv.domain.model.PosterShape
 import com.nuvio.tv.domain.model.WatchProgress
@@ -90,5 +91,35 @@ class TvfreakHomeTest {
         assertEquals(20, SeasonMeter(values).segments.size)
         assertTrue(SeasonMeter(List(60) { 1f }).complete)
         assertTrue(!SeasonMeter(emptyList()).complete)
+    }
+
+    @Test fun focusedHeroKeepsArtworkAndRatingsWhenDetailsArePartial() {
+        val base = title.copy(background = "wide", imdbRating = 8.3f, genres = listOf("Comedy"),
+            mdbListRatings = MDBListRatings(tomatoes = 95.0))
+        val preview = base.tvfreakHero(title.copy(poster = "portrait", description = "Synopsis"))
+        assertEquals("Synopsis", preview.description)
+        assertEquals("wide", preview.backdrop)
+        assertEquals("8.3", preview.imdbText)
+        assertEquals(95.0, preview.mdbListRatings?.tomatoes)
+        assertEquals("Comedy", preview.genres.first())
+    }
+
+    @Test fun lateResponsesAndMoviesWithTheSameIdCannotReplaceTheSeries() {
+        val movie = title.copy(type = ContentType.MOVIE, name = "Movie", background = "wrong")
+        val previous = title.copy(id = "tmdb:999", name = "Previous", description = "wrong")
+        val initial = title.tvfreakHero(null)
+        assertEquals(initial, title.tvfreakHero(movie))
+        assertEquals(initial, title.tvfreakHero(previous))
+        assertEquals(null, initial.imdbText)
+        assertEquals(null, initial.backdrop)
+    }
+
+    @Test fun heroKeepsEpisodeContextWhileUpdatingTheDescription() {
+        val initial = title.tvfreakHero(null, label = "S2 E4").copy(secondaryHighlightText = "41%")
+        val preview = title.tvfreakHero(title.copy(description = "Episode", runtime = "49"), initial)
+        assertEquals("S2 E4", preview.contentTypeText)
+        assertEquals("41%", preview.secondaryHighlightText)
+        assertEquals("49m", preview.runtimeText)
+        assertEquals("Episode", preview.description)
     }
 }

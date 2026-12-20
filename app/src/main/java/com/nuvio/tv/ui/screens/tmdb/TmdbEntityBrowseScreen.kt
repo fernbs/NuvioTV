@@ -94,7 +94,7 @@ fun TmdbEntityBrowseScreen(
     viewModel: TmdbEntityBrowseViewModel = hiltViewModel(),
     onBackPress: () -> Unit,
     onNavigateToDetail: (itemId: String, itemType: String, addonBaseUrl: String?) -> Unit
-) {
+) = com.nuvio.tv.ui.screens.home.tvfreak.TvfreakBrowse { // TVFREAK
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val watchedMovieIds by viewModel.watchedMovieIds.collectAsStateWithLifecycle()
     val watchedSeriesIds by viewModel.watchedSeriesIds.collectAsStateWithLifecycle()

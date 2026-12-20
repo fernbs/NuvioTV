@@ -169,7 +169,7 @@ fun FolderDetailScreen(
             onFocusedRowKeyChanged = viewModel::onFocusedRowChanged,
             scrollToTopTrigger = scrollToTopTrigger
         )
-    } else {
+    } else com.nuvio.tv.ui.screens.home.tvfreak.TvfreakBrowse { // TVFREAK
         Column(
             modifier = Modifier
                 .fillMaxSize()
