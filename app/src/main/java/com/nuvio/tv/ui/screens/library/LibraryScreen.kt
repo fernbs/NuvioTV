@@ -138,7 +138,7 @@ fun LibraryScreen(
     onNavigateToDetail: (String, String, String?) -> Unit,
     onNavigateToCatalogSeeAll: (String, String, String) -> Unit = { _, _, _ -> },
     onCloudPlaybackResolved: (CloudLibraryPlaybackInfo) -> Unit = {}
-) {
+) = com.nuvio.tv.ui.screens.home.tvfreak.TvfreakBrowse { // TVFREAK
     val uiState by viewModel.uiState.collectAsState()
     val watchedMovieIds by viewModel.watchedMovieIds.collectAsState()
     val watchedSeriesIds by viewModel.watchedSeriesIds.collectAsState()
@@ -295,7 +295,7 @@ fun LibraryScreen(
                 )
             }
         }
-        return
+        return@TvfreakBrowse
     }
 
     val lastKeyRepeatTime = remember { longArrayOf(0L) }
