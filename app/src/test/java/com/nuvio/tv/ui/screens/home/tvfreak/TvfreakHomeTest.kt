@@ -1,0 +1,69 @@
+package com.nuvio.tv.ui.screens.home.tvfreak
+
+import com.nuvio.tv.domain.model.CatalogRow
+import com.nuvio.tv.domain.model.ContentType
+import com.nuvio.tv.domain.model.MetaPreview
+import com.nuvio.tv.domain.model.PosterShape
+import com.nuvio.tv.domain.model.WatchProgress
+import com.nuvio.tv.ui.screens.home.ContinueWatchingItem
+import com.nuvio.tv.ui.screens.home.HeroCarouselRow
+import com.nuvio.tv.ui.screens.home.HomeRow
+import com.nuvio.tv.ui.util.StableList
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+class TvfreakHomeTest {
+    private fun section(id: String, provider: String = TVFREAK_ADDON) =
+        HeroCarouselRow(id, "Custom title", 0, StableList(), id, provider).tvfreakSection()
+
+    @Test fun playbackAndWatchlistHaveSeparateDestinations() {
+        for (id in listOf("continue_watching", "tvf_watching", "tvf_movies_watching")) {
+            assertEquals(TvfreakSection.NOW, section(id))
+        }
+        for (id in listOf("tvf_series_pending", "tvf_movies_pending")) {
+            assertEquals(TvfreakSection.SAVED, section(id))
+        }
+        assertEquals(TvfreakSection.NEXT, section("upcoming_section"))
+        assertEquals(TvfreakSection.NEXT, section("tvf_uptodate"))
+    }
+
+    @Test fun recommendationsAreIndependentOfSavedListsAndOtherAddons() {
+        for (id in listOf("tvf_recs_series", "tvf_recs_movies", "tvf_similar_movies", "tvf_similar_series")) {
+            assertEquals(TvfreakSection.PICKS, section(id))
+        }
+        assertEquals(TvfreakSection.LISTS, section("tvf_list_42"))
+        assertEquals(TvfreakSection.LISTS, section("tvf_completed"))
+        assertEquals(TvfreakSection.EXPLORE, section("tvf_movies_pending", "other"))
+    }
+
+    private val paused = ContinueWatchingItem.InProgress(
+        WatchProgress("tt123", "series", "Example", null, null, null, "tt123:1:4", 1, 4,
+            null, 410L, 1000L, 1L)
+    )
+
+    private val title = MetaPreview(
+        id = "tmdb:123", type = ContentType.SERIES, name = "Example",
+        poster = null, posterShape = PosterShape.POSTER, background = null, logo = null,
+        description = null, releaseInfo = null, imdbRating = null, genres = emptyList(), imdbId = "tt123"
+    )
+
+    private val queue = CatalogRow(TVFREAK_ADDON, "TVFREAK", "https://example.invalid", "tvf_series_pending",
+        "Watchlist", ContentType.SERIES, items = listOf(title))
+
+    @Test fun pausedEpisodeRemovesOnlyTheMatchingQueueCard() {
+        val other = title.copy(id = "tmdb:12", imdbId = "tt12")
+        val pending = HomeRow.Catalog(queue.copy(items = listOf(title, other)))
+        val list = HomeRow.Catalog(queue.copy(catalogId = "tvf_list_42"))
+        val result = tvfreakHomeRows(listOf(pending, list), listOf(paused))
+        assertEquals(listOf(HomeRow.Catalog(queue.copy(items = listOf(other))), list), result)
+        assertEquals(2, pending.row.items.size)
+    }
+
+    @Test fun emptyQueuesDisappearButDisablingContinueWatchingKeepsEveryTitle() {
+        val rows = listOf(HomeRow.Catalog(queue))
+        assertTrue(tvfreakHomeRows(rows, listOf(paused)).isEmpty())
+        assertEquals(rows, tvfreakHomeRows(rows, emptyList()))
+        assertEquals(.41f, paused.progress.progressPercentage, .001f)
+    }
+}
