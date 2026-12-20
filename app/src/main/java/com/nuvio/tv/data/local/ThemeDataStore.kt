@@ -38,7 +38,7 @@ class ThemeDataStore @Inject constructor(
     val themeSelection: Flow<ThemeSelection> = profileManager.activeProfileId.flatMapLatest { pid ->
         factory.get(pid, FEATURE).data.map { prefs ->
             ThemeSelection(
-                theme = prefs[themeKey]?.let { name -> AppTheme.entries.firstOrNull { it.name == name } },
+                theme = prefs[themeKey]?.let { name -> AppTheme.entries.firstOrNull { it.name == name } } ?: AppTheme.SLIME, // TVFREAK
                 customColors = CustomThemeColors.decode(prefs[customThemeColorsKey])
             )
         }
@@ -120,11 +120,11 @@ class ThemeDataStore @Inject constructor(
 
     suspend fun getThemeForProfile(profileId: Int): AppTheme? {
         val prefs = factory.get(profileId, FEATURE).data.first()
-        return prefs[themeKey]?.let { name -> AppTheme.entries.firstOrNull { it.name == name } }
+        return prefs[themeKey]?.let { name -> AppTheme.entries.firstOrNull { it.name == name } } ?: AppTheme.SLIME // TVFREAK
     }
 
     fun observeThemeForProfile(profileId: Int): Flow<AppTheme?> =
         factory.get(profileId, FEATURE).data.map { prefs ->
-            prefs[themeKey]?.let { name -> AppTheme.entries.firstOrNull { it.name == name } }
+            prefs[themeKey]?.let { name -> AppTheme.entries.firstOrNull { it.name == name } } ?: AppTheme.SLIME // TVFREAK
         }
 }

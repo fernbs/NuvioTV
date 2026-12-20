@@ -14,6 +14,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -26,16 +28,16 @@ import kotlin.math.roundToInt
 private val ImdbYellow = Color(0xFFF5C518)
 private val TomatoRed = Color(0xFFFA320A)
 private val TomatoGreen = Color(0xFF8BC53F)
-private val BadgeShape = RoundedCornerShape(4.dp)
-private val BadgeText = TextStyle(fontSize = 10.sp, fontWeight = FontWeight.Bold, lineHeight = 12.sp)
+private val BadgeShape = RoundedCornerShape(6.dp)
+private val BadgeText = TextStyle(fontSize = 12.sp, fontWeight = FontWeight.Bold, lineHeight = 14.sp)
 
 @Composable
 fun TvfreakRatingBadges(
     ratings: MDBListRatings?,
     modifier: Modifier = Modifier
 ) {
-    val imdb = ratings?.imdb?.takeIf { it > 0.0 }
-    val tomatoes = ratings?.tomatoes?.takeIf { it > 0.0 }
+    val imdb = ratings?.imdb?.takeIf { it > 0.0 && it <= 10.0 }
+    val tomatoes = ratings?.tomatoes?.takeIf { it in 0.0..100.0 }
     if (imdb == null && tomatoes == null) return
 
     Row(
@@ -45,6 +47,7 @@ fun TvfreakRatingBadges(
     ) {
         if (imdb != null) {
             Badge(
+                source = "IMDb",
                 text = String.format(Locale.US, "%.1f", imdb),
                 background = ImdbYellow,
                 textColor = Color.Black
@@ -52,18 +55,20 @@ fun TvfreakRatingBadges(
         }
         if (tomatoes != null) {
             Badge(
+                source = "Rotten Tomatoes",
                 text = "${tomatoes.roundToInt()}%",
                 background = if (tomatoes >= 60.0) TomatoRed else TomatoGreen,
-                textColor = Color.White
+                textColor = Color.Black
             )
         }
     }
 }
 
 @Composable
-private fun Badge(text: String, background: Color, textColor: Color) {
+private fun Badge(source: String, text: String, background: Color, textColor: Color) {
     Box(
         modifier = Modifier
+            .clearAndSetSemantics { contentDescription = "$source $text" }
             .background(background, BadgeShape)
             .padding(horizontal = 5.dp, vertical = 2.dp)
     ) {

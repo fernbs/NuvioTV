@@ -1056,6 +1056,7 @@ private fun EpisodeCard(
                         )
                         .fillMaxWidth()
                         .height(cardMetrics.progressBarHeight)
+                        .then(com.nuvio.tv.ui.screens.home.tvfreak.tvfreakSegments { progressPercent }) // TVFREAK
                         .drawWithCache {
                             val r = progressBarRadius.toPx()
                             val cr = androidx.compose.ui.geometry.CornerRadius(r)

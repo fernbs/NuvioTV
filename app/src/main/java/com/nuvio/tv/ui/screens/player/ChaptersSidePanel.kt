@@ -199,6 +199,7 @@ private fun ChapterItem(
                             .weight(1f)
                             .height(4.dp)
                             .clip(RoundedCornerShape(2.dp))
+                            .then(com.nuvio.tv.ui.screens.home.tvfreak.tvfreakSegments { progress }) // TVFREAK
                             .background(Color.White.copy(alpha = 0.2f))
                     ) {
                         Box(

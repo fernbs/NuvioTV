@@ -260,6 +260,7 @@ private fun SliderSettingsItemLayout(
                         .weight(1f)
                         .height(NuvioTheme.spacing.sm)
                         .clip(RoundedCornerShape(NuvioTheme.radii.xs))
+                        .then(com.nuvio.tv.ui.screens.home.tvfreak.tvfreakSegments()) // TVFREAK
                         .background(NuvioTheme.colors.BackgroundElevated)
                 ) {
                     Box(

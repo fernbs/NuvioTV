@@ -33,14 +33,14 @@ const WORD_W = WORD.length * 5 + (WORD.length - 1), WORD_H = 7
 
 // Variantes: la de por defecto y las 5 que ya tiene el selector de icono de Nuvio
 const VARIANTS = {
-  '': ['#b4a9ff', '#6c5cf0'],            // TVFREAK, por defecto (morado #8b7bff en el centro)
+  '': ['#a6ff38', '#52e889'],            // TVFREAK Slime Green
   _arctic_blue: ['#8fe3ff', '#2f7bff'],
   _emerald: ['#7ef0b8', '#0f9e68'],
   _rose_gold: ['#ffd0bf', '#d27a8c'],
   _copper: ['#ffbd6b', '#e0603a'],
   _graphite: ['#e3e6ec', '#6c7383'],
 }
-const BG = ['#151a33', '#070912'] // fondo oscuro, parecido al de Nuvio
+const BG = ['#182719', '#080c09'] // fondo oscuro, parecido al de Nuvio
 
 // Rectángulos de la calavera y del texto en unidades de píxel
 function skullRects(ox, oy) {
@@ -147,7 +147,7 @@ function splashSvg(colors) {
   const size = 1080, u = (size * 0.4) / SKULL_W
   const x0 = (size - SKULL_W * u) / 2, y0 = (size - SKULL_H * u) / 2
   return `<svg xmlns="http://www.w3.org/2000/svg" width="${size}" height="${size}" viewBox="0 0 ${size} ${size}">${defs('', colors)}
-    <rect width="${size}" height="${size}" fill="#0c0f1c"/>
+    <rect width="${size}" height="${size}" fill="#0c100e"/>
     <g fill="url(#fg)">${svgRects(skullRects(0, 0), u, x0, y0)}</g></svg>`
 }
 

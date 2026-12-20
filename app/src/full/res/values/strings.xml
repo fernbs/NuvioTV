@@ -16,7 +16,7 @@
     <string name="tracking_trakt_progress_required">Available when TVFREAK is the Watch Progress source</string>
     <string name="trakt_name">TVFREAK</string>
     <string name="experience_mode_essential_card_subtitle">Focused setup, add-ons, playback basics, TVFREAK, and account settings.</string>
-    <string name="trakt_description">Sync your watchlist, watch progress, continue watching, scrobbles, and personal lists with TVFREAK.</string>
+    <string name="trakt_description">Save titles to Watchlist. Once you start them, they move to Continue watching. Your custom lists stay separate.</string>
     <string name="trakt_token_refreshes">TVFREAK access token refreshes in %1$s</string>
     <string name="trakt_login_instruction">Press Login to start TVFREAK device authentication. A QR code will appear here.</string>
     <string name="trakt_watch_progress_dialog_subtitle">Choose whether resume and continue watching should use TVFREAK or Nuvio Sync while TVFREAK scrobbling stays active.</string>
@@ -86,4 +86,8 @@
     <string name="trakt_awaiting_instruction">Scan the QR code or go to the address below and enter this code:</string>
     <string name="trakt_status_enter_activation_code">Enter the code on the TVFREAK activation page</string>
     <string name="tvfreak_season_watched_count">%1$d of %2$d watched</string>
+    <string name="library_watchlist">Watchlist</string>
+    <string name="continue_watching">Continue watching</string>
+    <string name="watchlist_added">Saved to Watchlist</string>
+    <string name="watchlist_removed">Removed from Watchlist</string>
 </resources>
