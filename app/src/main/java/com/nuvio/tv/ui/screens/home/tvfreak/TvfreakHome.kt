@@ -1,0 +1,155 @@
+package com.nuvio.tv.ui.screens.home.tvfreak
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.*
+import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.input.key.*
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.repeatOnLifecycle
+import androidx.tv.material3.Icon
+import androidx.tv.material3.Text
+import com.nuvio.tv.LocalContentFocusRequester
+import com.nuvio.tv.R
+import com.nuvio.tv.ui.screens.home.HomeScreenFocusState
+import com.nuvio.tv.ui.screens.home.HomeViewModel
+import com.nuvio.tv.ui.screens.home.ModernHomePresentationState
+import com.nuvio.tv.ui.screens.home.buildCarouselRowLookups
+import com.nuvio.tv.ui.theme.NuvioTheme
+import com.nuvio.tv.ui.util.asStable
+import kotlinx.coroutines.delay
+
+@Composable
+internal fun TvfreakHome(
+    viewModel: HomeViewModel,
+    source: ModernHomePresentationState,
+    saved: HomeScreenFocusState,
+    content: @Composable (ModernHomePresentationState, HomeScreenFocusState, FocusRequester, @Composable () -> Unit) -> Unit
+) {
+    val groups = remember(source.rows) { source.rows.groupBy { it.tvfreakSection() } }
+    val sections = remember(groups.keys) { TvfreakSection.entries.filter { it in groups } }
+    var selected by rememberSaveable { mutableStateOf<TvfreakSection?>(null) }
+    val section = selected?.takeIf { it in groups } ?: sections.firstOrNull()
+    val shown = remember(groups, section) {
+        val primary = section?.let { groups[it] }.orEmpty()
+        val rows = if (section == TvfreakSection.NOW) primary + groups[TvfreakSection.PICKS].orEmpty() else primary
+        ModernHomePresentationState(rows.asStable(), buildCarouselRowLookups(rows))
+    }
+    val owner = LocalLifecycleOwner.current
+    val picks = remember(groups) { groups[TvfreakSection.PICKS].orEmpty().mapNotNull { it.catalogId }.toSet() }
+    LaunchedEffect(viewModel, owner, picks) {
+        if (picks.isEmpty()) return@LaunchedEffect
+        viewModel.refreshTvfreakPicks(picks, refresh = false)
+        val interval = 5 * 60_000L
+        owner.lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) {
+            val elapsed = android.os.SystemClock.elapsedRealtime() - viewModel.lastHomeCatalogRefreshAtMs
+            delay((interval - elapsed).coerceIn(0L, interval))
+            while (true) {
+                viewModel.refreshTvfreakPicks(picks, refresh = true)
+                delay(interval)
+            }
+        }
+    }
+    val tabsFocus = remember { FocusRequester() }
+    val rowsFocus = LocalContentFocusRequester.current
+    key(section) {
+        val initialFocus = remember {
+            if (saved.focusedRowKey?.let { it in shown.lookups.rowByKey.map } == true) saved else HomeScreenFocusState()
+        }
+        content(shown, initialFocus, tabsFocus) {
+            TvfreakTabs(sections, section, tabsFocus) { target ->
+                if (section == target) rowsFocus.requestFocus() else selected = target
+            }
+        }
+    }
+}
+
+private fun TvfreakSection.label() = when (this) {
+    TvfreakSection.NOW -> R.string.continue_watching
+    TvfreakSection.SAVED -> R.string.library_watchlist
+    TvfreakSection.PICKS -> R.string.tvfreak_picks
+    TvfreakSection.NEXT -> R.string.tvfreak_next
+    TvfreakSection.LISTS -> R.string.tvfreak_lists
+    TvfreakSection.EXPLORE -> R.string.tvfreak_explore
+}
+
+private fun TvfreakSection.symbol() = when (this) {
+    TvfreakSection.NOW -> Icons.Default.PlayArrow
+    TvfreakSection.SAVED -> Icons.Default.BookmarkBorder
+    TvfreakSection.PICKS -> Icons.Default.AutoAwesome
+    TvfreakSection.NEXT -> Icons.Default.CalendarToday
+    TvfreakSection.LISTS -> Icons.Default.CollectionsBookmark
+    TvfreakSection.EXPLORE -> Icons.Default.Explore
+}
+
+@Composable
+private fun TvfreakTabs(
+    sections: List<TvfreakSection>,
+    active: TvfreakSection?,
+    requester: FocusRequester,
+    choose: (TvfreakSection) -> Unit
+) {
+    val accent = NuvioTheme.colors.Secondary
+    val gradient = Brush.horizontalGradient(listOf(accent, NuvioTheme.colors.SecondaryVariant))
+    val base = NuvioTheme.colors.Background
+    Row(
+        Modifier.fillMaxWidth().height(58.dp)
+            .background(Brush.horizontalGradient(listOf(accent.copy(alpha = .09f), base, base)))
+            .padding(start = 52.dp, end = 26.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(5.dp)
+    ) {
+        Icon(painterResource(R.drawable.trakt_logo_wordmark), "TVFREAK",
+            Modifier.width(110.dp).height(24.dp), tint = accent)
+        Spacer(Modifier.width(14.dp))
+        for (tab in sections) key(tab) {
+            var focused by remember { mutableStateOf(false) }
+            val current = tab == active
+            val ink = when {
+                focused -> NuvioTheme.colors.OnSecondary
+                current -> accent
+                else -> NuvioTheme.colors.TextSecondary
+            }
+            Box(
+                Modifier.then(if (current) Modifier.focusRequester(requester) else Modifier)
+                    .onFocusChanged { focused = it.isFocused }
+                    .onPreviewKeyEvent {
+                        if (it.type == KeyEventType.KeyDown && it.key == Key.DirectionDown) {
+                            choose(tab)
+                            true
+                        } else false
+                    }
+                    .background(if (focused) accent else Color.Transparent, RoundedCornerShape(10.dp))
+                    .clickable { choose(tab) }.height(36.dp).padding(horizontal = 10.dp),
+                contentAlignment = Alignment.Center
+            ) {
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Icon(tab.symbol(), null, Modifier.size(15.dp), tint = ink)
+                    Text(stringResource(tab.label()), color = ink, fontWeight = FontWeight.Bold,
+                        fontSize = 13.sp, maxLines = 1)
+                }
+                if (current && !focused) {
+                    Spacer(Modifier.align(Alignment.BottomCenter).width(38.dp).height(3.dp)
+                        .background(gradient, RoundedCornerShape(2.dp)))
+                }
+            }
+        }
+    }
+}
