@@ -133,6 +133,7 @@ fun ContentCard(
     val effectiveExpandEnabled = focusedPosterBackdropExpandEnabled
 
     var isFocused by remember { mutableStateOf(false) }
+    com.nuvio.tv.ui.screens.home.tvfreak.TvfreakCardPreview(item, isFocused && item.poster != PLACEHOLDER_IMAGE_URL) // TVFREAK
     var longPressTriggered by remember { mutableStateOf(false) }
     val longPressKeyTracker = rememberLongPressKeyTracker()
     var interactionNonce by remember { mutableIntStateOf(0) }
