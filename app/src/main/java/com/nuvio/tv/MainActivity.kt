@@ -175,7 +175,7 @@ import com.nuvio.tv.domain.model.resolveCustomThemeColors
 import com.nuvio.tv.domain.deeplink.AppDeepLink
 import com.nuvio.tv.domain.repository.AddonRepository
 import com.nuvio.tv.ui.components.NuvioScrollDefaults
-import com.nuvio.tv.ui.components.BrandWordmark
+import com.nuvio.tv.ui.screens.home.tvfreak.TvfreakWordmark
 import com.nuvio.tv.ui.components.LocalCardDepthStyle
 import com.nuvio.tv.ui.components.LocalLandscapePosterMode
 import com.nuvio.tv.ui.components.LocalAlwaysBackdropWithLogo
@@ -1533,7 +1533,7 @@ private fun LegacySidebarScaffold(
                     modifier = Modifier
                         .fillMaxHeight()
                         .width(drawerWidth)
-                        .background(com.nuvio.tv.ui.screens.home.tvfreak.tvfreakSurface(panel = true)) // TVFREAK
+                        .background(NuvioTheme.colors.Background) // TVFREAK
                         .padding(NuvioTheme.spacing.card.outer)
                         .selectableGroup()
                         .onPreviewKeyEvent { keyEvent ->
@@ -1610,8 +1610,8 @@ private fun LegacySidebarScaffold(
                                     }
                                 }
                             } else {
-                                BrandWordmark(
-                                    contentDescription = stringResource(R.string.app_name),
+                                TvfreakWordmark( // TVFREAK
+                                    label = stringResource(R.string.app_name),
                                     modifier = Modifier
                                         .fillMaxWidth()
                                         .height(42.dp)
@@ -2287,7 +2287,7 @@ private fun CollapsedSidebarPill(
     onExpand: () -> Unit
 ) {
     val pillShape = RoundedCornerShape(NuvioRadii.tokens.full)
-    val pillBackgroundBrush = com.nuvio.tv.ui.screens.home.tvfreak.tvfreakSurface(panel = true, blurred = blurEnabled) // TVFREAK
+    val pillBackgroundColor = NuvioTheme.colors.Background.copy(alpha = if (blurEnabled) .86f else 1f) // TVFREAK
 
     Row(
         modifier = modifier
@@ -2314,7 +2314,7 @@ private fun CollapsedSidebarPill(
                         Modifier
                     }
                 )
-                .background(brush = pillBackgroundBrush, shape = pillShape)
+                .background(color = pillBackgroundColor, shape = pillShape)
         ) {
             Row(
                 modifier = Modifier

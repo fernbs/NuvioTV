@@ -19,7 +19,6 @@ import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.key.*
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -38,6 +37,8 @@ import com.nuvio.tv.ui.screens.home.buildCarouselRowLookups
 import com.nuvio.tv.ui.theme.NuvioTheme
 import com.nuvio.tv.ui.util.asStable
 import kotlinx.coroutines.delay
+
+internal val tvfreakHeaderHeight = 58.dp
 
 @Composable
 internal fun TvfreakHome(
@@ -130,16 +131,13 @@ private fun TvfreakTabs(
 ) {
     val accent = NuvioTheme.colors.Secondary
     val gradient = Brush.horizontalGradient(listOf(accent, NuvioTheme.colors.SecondaryVariant))
-    val base = NuvioTheme.colors.Background
     Row(
-        Modifier.fillMaxWidth().height(58.dp)
-            .background(Brush.horizontalGradient(listOf(accent.copy(alpha = .09f), base, base)))
+        Modifier.fillMaxWidth().height(tvfreakHeaderHeight)
             .padding(start = 52.dp, end = 26.dp).horizontalScroll(rememberScrollState()),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(5.dp)
     ) {
-        Icon(painterResource(R.drawable.trakt_logo_wordmark), "TVFREAK",
-            Modifier.width(110.dp).height(24.dp), tint = accent)
+        TvfreakWordmark(Modifier.width(112.dp).height(31.dp))
         Spacer(Modifier.width(6.dp))
         for (tab in sections) key(tab) {
             var focused by remember { mutableStateOf(false) }

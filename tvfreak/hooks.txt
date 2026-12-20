@@ -17,8 +17,9 @@
 1 ui/screens/settings/SettingsValueRows.kt
 1 ui/screens/home/HomeScreen.kt
 4 ui/screens/home/ModernHomeContent.kt
-2 MainActivity.kt
-1 ModernSidebarBlurPanel.kt
+1 ui/screens/home/ModernHomeRowsList.kt
+3 MainActivity.kt
+2 ModernSidebarBlurPanel.kt
 1 ui/components/ContentCard.kt
 1 ui/components/GridContentCard.kt
 1 ui/components/NuvioDialog.kt

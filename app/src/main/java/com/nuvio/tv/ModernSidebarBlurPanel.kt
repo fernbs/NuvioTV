@@ -49,7 +49,7 @@ import androidx.tv.material3.CardDefaults
 import androidx.tv.material3.Icon
 import androidx.tv.material3.Text
 import com.nuvio.tv.ui.components.AutoResizeText
-import com.nuvio.tv.ui.components.BrandWordmark
+import com.nuvio.tv.ui.screens.home.tvfreak.TvfreakWordmark
 import com.nuvio.tv.ui.components.ProfileAvatarCircle
 import com.nuvio.tv.ui.theme.NuvioComponents
 import com.nuvio.tv.ui.theme.NuvioMotion
@@ -108,7 +108,7 @@ internal fun ModernSidebarBlurPanel(
         Modifier
     }
     val colors = NuvioTheme.colors
-    val panelBackgroundBrush = com.nuvio.tv.ui.screens.home.tvfreak.tvfreakSurface(panel = true, blurred = blurEnabled) // TVFREAK
+    val panelBackgroundColor = colors.Background.copy(alpha = if (blurEnabled) .86f else 1f) // TVFREAK
     val panelBorderColor = colors.Secondary.copy(alpha = .2f)
 
     Column(
@@ -124,7 +124,7 @@ internal fun ModernSidebarBlurPanel(
             }
             .clip(panelShape)
             .then(expandedPanelBlurModifier)
-            .background(brush = panelBackgroundBrush, shape = panelShape)
+            .background(color = panelBackgroundColor, shape = panelShape)
             .then(
                 if (panelBorderColor != Color.Transparent) {
                     Modifier.border(width = NuvioStrokes.tokens.hairline, color = panelBorderColor, shape = panelShape)
@@ -161,8 +161,8 @@ internal fun ModernSidebarBlurPanel(
                     .offset(y = NuvioTheme.spacing.md),
                 contentAlignment = Alignment.Center
             ) {
-                BrandWordmark(
-                    contentDescription = stringResource(R.string.app_name),
+                TvfreakWordmark( // TVFREAK
+                    label = stringResource(R.string.app_name),
                     modifier = Modifier
                         .fillMaxWidth(0.72f)
                         .height(36.dp),
