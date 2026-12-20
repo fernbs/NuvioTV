@@ -116,13 +116,17 @@ private const val EPISODE_SCROLL_REPEAT_THROTTLE_MS = 80L
 private const val EPISODE_RESTORE_FALLBACK_MS = 250L
 private const val EPISODE_RESTORE_FOCUS_ATTEMPTS = 24
 private const val EPISODE_OVERLAY_PREFETCH_DELAY_MS = 120L
-private const val SEASON_EDGE_PIN_COUNT = 4
+private const val SEASON_EDGE_PIN_COUNT = 2 // TVFREAK: wider season cards
 
 @OptIn(ExperimentalTvMaterial3Api::class, androidx.compose.ui.ExperimentalComposeUiApi::class)
 @Composable
 fun SeasonTabs(
     seasons: List<Int>,
     selectedSeason: Int,
+    videos: List<Video>, // TVFREAK
+    watched: Set<Pair<Int, Int>>,
+    progress: Map<Pair<Int, Int>, com.nuvio.tv.domain.model.WatchProgress>,
+    poster: String?,
     onSeasonSelected: (Int) -> Unit,
     onSeasonLongPress: (Int) -> Unit = {},
     selectedTabFocusRequester: FocusRequester,
@@ -137,17 +141,17 @@ fun SeasonTabs(
         regularSeasons + specials
     }
 
-    val tabShape = remember { RoundedCornerShape(20.dp) }
+    val tabShape = remember { RoundedCornerShape(14.dp) }
     val tabBorder = CardDefaults.border(
         focusedBorder = Border(
             border = NuvioTheme.focusRing.border(NuvioTheme.spacing.xxs),
-            shape = RoundedCornerShape(20.dp)
+            shape = tabShape
         )
     )
     val tabScale = CardDefaults.scale(focusedScale = 1.0f)
-    val typography = MaterialTheme.typography
-    val tabTextStyle = remember(typography) { typography.titleMedium }
-    val textSecondary = NuvioTheme.extendedColors.textSecondary
+    val meters = remember(videos, watched, progress) {
+        com.nuvio.tv.ui.screens.home.tvfreak.seasonMeters(videos, watched, progress) // TVFREAK
+    }
     val isRtl = LocalLayoutDirection.current == LayoutDirection.Rtl
     val initialSeasonIndex = remember(sortedSeasons, selectedSeason) {
         (sortedSeasons.indexOf(selectedSeason) - (SEASON_EDGE_PIN_COUNT - 1)).coerceAtLeast(0)
@@ -354,21 +358,18 @@ fun SeasonTabs(
                     },
                 shape = CardDefaults.shape(shape = tabShape),
                 colors = CardDefaults.colors(
-                    containerColor = if (isSelected) NuvioTheme.colors.SurfaceVariant else NuvioTheme.colors.BackgroundCard,
-                    focusedContainerColor = NuvioTheme.colors.Secondary
+                    containerColor = Color.Transparent,
+                    focusedContainerColor = Color.Transparent
                 ),
                 border = tabBorder,
                 scale = tabScale
             ) {
-                Text(
-                    text = if (season == 0) stringResource(R.string.episodes_specials) else stringResource(R.string.episodes_season, season),
-                    style = tabTextStyle,
-                    color = when {
-                        isFocused -> NuvioTheme.colors.OnSecondary
-                        isSelected -> NuvioTheme.colors.TextPrimary
-                        else -> textSecondary
-                    },
-                    modifier = Modifier.padding(vertical = 10.dp, horizontal = 20.dp)
+                com.nuvio.tv.ui.screens.home.tvfreak.TvfreakSeasonCard( // TVFREAK
+                    title = if (season == 0) stringResource(R.string.episodes_specials) else stringResource(R.string.episodes_season, season),
+                    meter = meters[season],
+                    poster = poster,
+                    selected = isSelected,
+                    focused = isFocused
                 )
             }
         }
@@ -691,18 +692,6 @@ private fun EpisodeCard(
     val thumbnailHeightPx = remember(cardMetrics.cardHeight, density) {
         with(density) { cardMetrics.cardHeight.roundToPx() }
     }
-    val overlayBrush = remember {
-        Brush.verticalGradient(
-            colorStops = arrayOf(
-                0.0f to Color.Transparent,
-                0.15f to Color.Black.copy(alpha = 0.08f),
-                0.35f to Color.Black.copy(alpha = 0.28f),
-                0.60f to Color.Black.copy(alpha = 0.72f),
-                0.85f to Color.Black.copy(alpha = 0.90f),
-                1.0f to Color.Black.copy(alpha = 0.96f)
-            )
-        )
-    }
     val typography = MaterialTheme.typography
     val episodeBadgeStyle = remember(typography, cardMetrics) {
         typography.labelSmall.copy(
@@ -743,9 +732,9 @@ private fun EpisodeCard(
             fontWeight = FontWeight.SemiBold
         )
     }
-    val badgeBgColor = remember { Color.Black.copy(alpha = 0.42f) }
+    val badgeBgColor = Color.Black.copy(alpha = 0.72f)
     val badgeShape = remember(cardMetrics.episodeBadgeCornerRadius) { RoundedCornerShape(cardMetrics.episodeBadgeCornerRadius) }
-    val progressBgColor = remember { Color.Black.copy(alpha = 0.45f) }
+    val progressBgColor = Color.White.copy(alpha = 0.24f)
     val notStartedBadgeColor = remember(textSecondary) { textSecondary.copy(alpha = 0.9f) }
     val thumbnailRequest = remember(context, episode.thumbnail, thumbnailWidthPx, thumbnailHeightPx, shouldBlur) {
         ImageRequest.Builder(context)
@@ -812,8 +801,7 @@ private fun EpisodeCard(
     val strEpisode = stringResource(R.string.episodes_episode)
     val strUnavailable = stringResource(R.string.episodes_unavailable)
     val episodeCode = remember(episode.episode, strEpisode) {
-        val prefix = strEpisode.uppercase(Locale.getDefault())
-        episode.episode?.let { number -> "$prefix $number" } ?: prefix
+        episode.episode?.let { "E" + it.toString().padStart(2, '0') } ?: strEpisode.uppercase(Locale.getDefault())
     }
 
     val primaryColor = NuvioTheme.colors.Secondary
@@ -963,7 +951,8 @@ private fun EpisodeCard(
                         )
                 ) {
                     Text(
-                        text = episodeCode,
+                        text = if (showProgress) "$episodeCode  ·  " + (if (progressPercent < .01f) "<1%" else "${(progressPercent * 100).toInt()}%") else episodeCode,
+                        color = if (showProgress) primaryColor else Color.White, // TVFREAK
                         style = episodeBadgeStyle,
                         maxLines = 1
                     )
@@ -1056,7 +1045,6 @@ private fun EpisodeCard(
                         )
                         .fillMaxWidth()
                         .height(cardMetrics.progressBarHeight)
-                        .then(com.nuvio.tv.ui.screens.home.tvfreak.tvfreakSegments { progressPercent }) // TVFREAK
                         .drawWithCache {
                             val r = progressBarRadius.toPx()
                             val cr = androidx.compose.ui.geometry.CornerRadius(r)
@@ -1096,7 +1084,7 @@ private fun EpisodeCard(
                             top = cardMetrics.statusBadgeInset
                         )
                         .background(
-                            color = Color(0xCC5D4037),
+                            color = Color.Black.copy(alpha = .8f),
                             shape = badgeShape
                         )
                         .padding(

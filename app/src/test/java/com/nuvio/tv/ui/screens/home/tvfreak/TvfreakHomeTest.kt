@@ -5,6 +5,7 @@ import com.nuvio.tv.domain.model.ContentType
 import com.nuvio.tv.domain.model.MetaPreview
 import com.nuvio.tv.domain.model.PosterShape
 import com.nuvio.tv.domain.model.WatchProgress
+import com.nuvio.tv.domain.model.Video
 import com.nuvio.tv.ui.screens.home.ContinueWatchingItem
 import com.nuvio.tv.ui.screens.home.HeroCarouselRow
 import com.nuvio.tv.ui.screens.home.HomeRow
@@ -65,5 +66,29 @@ class TvfreakHomeTest {
         assertTrue(tvfreakHomeRows(rows, listOf(paused)).isEmpty())
         assertEquals(rows, tvfreakHomeRows(rows, emptyList()))
         assertEquals(.41f, paused.progress.progressPercentage, .001f)
+    }
+
+    private fun episode(season: Int, number: Int) = Video(
+        id = "$season:$number", title = "Episode", season = season, episode = number,
+        released = null, thumbnail = null, overview = null
+    )
+
+    @Test fun outOfOrderSeasonGapsAndPartialPlaybackStayInTheirOwnSlots() {
+        val videos = listOf(episode(1, 4), episode(1, 1), episode(1, 3), episode(1, 2),
+            episode(1, 2), episode(0, 1))
+        val meters = seasonMeters(videos, setOf(1 to 1, 1 to 3), mapOf((1 to 4) to paused.progress))
+        val regular = meters.getValue(1)
+        assertEquals(2, regular.watched)
+        assertEquals(listOf(1f, 0f, 1f, .41f), regular.segments)
+        assertEquals(0, meters.getValue(0).watched)
+        assertTrue(!regular.complete)
+    }
+
+    @Test fun longSeasonsPreserveGapsAndCompletion() {
+        val values = List(60) { if (it in 6..8) 0f else 1f }
+        assertEquals(0f, SeasonMeter(values).segments[2], .001f)
+        assertEquals(20, SeasonMeter(values).segments.size)
+        assertTrue(SeasonMeter(List(60) { 1f }).complete)
+        assertTrue(!SeasonMeter(emptyList()).complete)
     }
 }

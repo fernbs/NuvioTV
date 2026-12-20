@@ -2550,8 +2550,9 @@ private fun MetaDetailsContent(
             val showEpisodesRow = isSeries && seasons.isNotEmpty()
             if (showSeasonTabs) {
                 item(key = "season_tabs", contentType = "season_tabs") {
-                    Column(modifier = Modifier.bringIntoViewResponder(detailRowBringIntoViewResponder)) { // TVFREAK: Column en vez de Box, para poner el contador debajo de las pestañas
+                    Box(modifier = Modifier.bringIntoViewResponder(detailRowBringIntoViewResponder)) {
                         SeasonTabs(
+                            videos = meta.videos, watched = watchedEpisodes, progress = episodeProgressMap, poster = meta.poster, // TVFREAK
                             seasons = seasons,
                             selectedSeason = selectedSeason,
                             onSeasonSelected = onSeasonSelected,
@@ -2561,7 +2562,6 @@ private fun MetaDetailsContent(
                             downFocusRequester = seasonDownFocusRequester,
                             isFocusEnabled = pendingRestoreType != RestoreTarget.EPISODE
                         )
-                        com.nuvio.tv.ui.screens.home.tvfreak.TvfreakSeasonProgress(episodesForSeason, watchedEpisodes, episodeProgressMap) // TVFREAK: contador "3 de 10 vistos"
                     }
                 }
             }

@@ -62,7 +62,7 @@ fun NuvioDialog(
     val maxDialogHeight = (LocalConfiguration.current.screenHeightDp.dp - NuvioTheme.spacing.xxxl).coerceAtLeast(320.dp)
     val containerShape = RoundedCornerShape(containerCornerRadius)
     val backgroundModifier = if (containerBrush == null) {
-        Modifier.background(NuvioTheme.colors.BackgroundElevated, containerShape)
+        Modifier.background(com.nuvio.tv.ui.screens.home.tvfreak.tvfreakSurface(panel = true), containerShape) // TVFREAK
     } else {
         Modifier.background(containerBrush, containerShape)
     }

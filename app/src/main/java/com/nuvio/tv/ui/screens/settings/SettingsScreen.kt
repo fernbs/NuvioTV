@@ -197,7 +197,7 @@ fun SettingsScreen(
         Box(
             modifier = Modifier
                 .fillMaxSize()
-                .background(NuvioTheme.colors.Background)
+                .background(com.nuvio.tv.ui.screens.home.tvfreak.tvfreakSurface()) // TVFREAK
         )
         return
     }
@@ -409,7 +409,7 @@ fun SettingsScreen(
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .background(NuvioTheme.colors.Background)
+            .background(com.nuvio.tv.ui.screens.home.tvfreak.tvfreakSurface()) // TVFREAK
             .padding(
                 start = NuvioTheme.spacing.xxl,
                 end = NuvioTheme.spacing.xxl,

@@ -858,7 +858,6 @@ fun ContinueWatchingCard(
                                 .fillMaxWidth()
                                 .clip(RoundedCornerShape(1.5.dp))
                                 .height(3.dp)
-                                .then(com.nuvio.tv.ui.screens.home.tvfreak.tvfreakSegments { progressFraction }) // TVFREAK
                                 .background(Color.Black.copy(alpha = 0.3f))
                         ) {
                             Box(
@@ -1056,7 +1055,6 @@ private fun WideCardContent(
                         .fillMaxWidth()
                         .clip(RoundedCornerShape(1.5.dp))
                         .height(3.dp)
-                        .then(com.nuvio.tv.ui.screens.home.tvfreak.tvfreakSegments { progressFraction }) // TVFREAK
                         .background(Color.Black.copy(alpha = 0.3f))
                 ) {
                     Box(
