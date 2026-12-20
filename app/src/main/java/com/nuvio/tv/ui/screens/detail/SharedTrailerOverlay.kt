@@ -310,6 +310,7 @@ fun TrailerSeekOverlay(
                     .fillMaxWidth()
                     .height(6.dp)
                     .clip(RoundedCornerShape(3.dp))
+                    .then(com.nuvio.tv.ui.screens.home.tvfreak.tvfreakSegments { animatedProgress }) // TVFREAK
                     .background(Color.White.copy(alpha = 0.3f))
             ) {
                 Box(
