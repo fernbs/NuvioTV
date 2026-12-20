@@ -273,6 +273,7 @@ fun LoadingOverlay(
                                 modifier = Modifier
                                     .width(240.dp)
                                     .height(NuvioTheme.spacing.xs)
+                                    .then(com.nuvio.tv.ui.screens.home.tvfreak.tvfreakSegments { animatedProgress }) // TVFREAK
                                     .background(
                                         color = Color.White.copy(alpha = 0.2f),
                                         shape = RoundedCornerShape(NuvioTheme.radii.xxs)

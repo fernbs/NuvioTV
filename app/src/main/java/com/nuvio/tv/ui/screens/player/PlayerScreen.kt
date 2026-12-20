@@ -3527,6 +3527,7 @@ private fun ProgressBar(
                 .fillMaxWidth()
                 .height(if (isFocused) NuvioTheme.spacing.md else NuvioTheme.spacing.sm)
                 .clip(RoundedCornerShape(3.dp))
+                .then(com.nuvio.tv.ui.screens.home.tvfreak.tvfreakSegments()) // TVFREAK
                 .background(
                     if (isFocused) Color.White.copy(alpha = 0.45f)
                     else Color.White.copy(alpha = 0.3f)
@@ -4537,6 +4538,7 @@ private fun PlayerBufferingIndicator(
                         modifier = Modifier
                             .width(200.dp)
                             .height(3.dp)
+                            .then(com.nuvio.tv.ui.screens.home.tvfreak.tvfreakSegments { torrentBufferingProgress }) // TVFREAK
                             .background(
                                 color = Color.White.copy(alpha = 0.2f),
                                 shape = RoundedCornerShape(NuvioTheme.radii.xxs)
