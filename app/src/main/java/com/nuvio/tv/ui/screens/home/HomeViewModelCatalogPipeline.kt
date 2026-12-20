@@ -1,6 +1,7 @@
 package com.nuvio.tv.ui.screens.home
 
 import android.util.Log
+import com.nuvio.tv.ui.screens.home.tvfreak.tvfreakParams
 import androidx.lifecycle.viewModelScope
 import com.nuvio.tv.R
 import com.nuvio.tv.core.network.NetworkResult
@@ -296,8 +297,13 @@ internal suspend fun HomeViewModel.loadAllCatalogsPipeline(
             _uiState.first { it.layoutPreferencesReady }
         }
         val isGridLayout = _uiState.value.homeLayout == HomeLayout.GRID
-        val eagerHomeCatalogs = if (isGridLayout) catalogsToLoad else catalogsToLoad.take(eagerCatalogLoadCount)
-        val lazyHomeCatalogs = if (isGridLayout) emptyList() else catalogsToLoad.drop(eagerCatalogLoadCount)
+        // TVFREAK: include the two discovery requests on reload even when a previous row is cached.
+        val deferred = if (isGridLayout) emptyList() else catalogsToLoad.drop(eagerCatalogLoadCount)
+        val (picks, lazyHomeCatalogs) = deferred.partition { (addon, catalog) ->
+            addon.id == com.nuvio.tv.ui.screens.home.tvfreak.TVFREAK_ADDON &&
+                catalog.id in com.nuvio.tv.ui.screens.home.tvfreak.discovery
+        }
+        val eagerHomeCatalogs = if (isGridLayout) catalogsToLoad else catalogsToLoad.take(eagerCatalogLoadCount) + picks
 
         // Build placeholder descriptors for lazy catalogs
         synchronized(catalogStateLock) {
@@ -432,6 +438,7 @@ internal fun HomeViewModel.loadCatalogPipeline(
                 catalogName = catalog.name,
                 type = catalog.apiType,
                 skip = 0,
+                extraArgs = tvfreakParams(addon.id, catalog.id), // TVFREAK
                 skipStep = skipStep,
                 supportsSkip = supportsSkip
             ).collect { result ->
