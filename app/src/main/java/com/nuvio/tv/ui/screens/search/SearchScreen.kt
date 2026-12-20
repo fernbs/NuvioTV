@@ -564,7 +564,7 @@ fun SearchScreen(
                 }
                 false
             }
-            .background(NuvioTheme.colors.Background),
+            .background(com.nuvio.tv.ui.screens.home.tvfreak.tvfreakSurface()), // TVFREAK
         contentAlignment = Alignment.TopCenter
     ) {
         val listState = rememberLazyListState()
