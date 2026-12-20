@@ -38,6 +38,8 @@ import com.nuvio.tv.ui.theme.NuvioTheme
 import com.nuvio.tv.ui.util.asStable
 import kotlinx.coroutines.delay
 
+internal val tvfreakHeaderHeight = 58.dp
+
 @Composable
 internal fun TvfreakHome(
     viewModel: HomeViewModel,
@@ -130,7 +132,7 @@ private fun TvfreakTabs(
     val accent = NuvioTheme.colors.Secondary
     val gradient = Brush.horizontalGradient(listOf(accent, NuvioTheme.colors.SecondaryVariant))
     Row(
-        Modifier.fillMaxWidth().height(58.dp)
+        Modifier.fillMaxWidth().height(tvfreakHeaderHeight)
             .padding(start = 52.dp, end = 26.dp).horizontalScroll(rememberScrollState()),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(5.dp)
