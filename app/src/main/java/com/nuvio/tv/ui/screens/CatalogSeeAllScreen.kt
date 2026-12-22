@@ -99,6 +99,9 @@ fun CatalogSeeAllScreen(
     BackHandler { onBackPress() }
 
     val isSearchMode = searchViewModel != null
+    if (!isSearchMode && serverCatalog == null && addonId == com.nuvio.tv.ui.screens.home.tvfreak.TVFREAK_ADDON) {
+        com.nuvio.tv.ui.screens.home.tvfreak.TvfreakLive(viewModel) // TVFREAK
+    }
     val catalogKey = catalogRowLegacyKey(addonId, type, catalogId)
 
     // In search mode, get the catalog row from SearchViewModel's existing results.
