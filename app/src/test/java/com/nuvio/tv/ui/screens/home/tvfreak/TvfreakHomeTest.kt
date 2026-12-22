@@ -122,4 +122,45 @@ class TvfreakHomeTest {
         assertEquals("49m", preview.runtimeText)
         assertEquals("Episode", preview.description)
     }
+
+    @Test fun revisionsRefreshOnlyChangedLibraryRows() {
+        val old = TvfreakRevision("s1", "m1", "l1", "w1")
+        val film = old.copy(films = "m2", queue = "w2")
+        assertTrue(film.affects("tvf_movies_pending", old))
+        assertTrue(!film.affects("tvf_series_pending", old))
+        assertTrue(!film.affects("tvf_recs_movies", old))
+        assertTrue(!film.affects("tvf_list_3", old))
+        assertTrue(old.copy(series = "s2").affects("tvf_series_pending", old))
+        assertTrue(old.copy(lists = "l2").affects("tvf_list_3", old))
+        assertTrue(old.copy(queue = "w2").affects("tvf_watching", old))
+        assertTrue(!old.affects("tvf_movies_pending", old))
+        assertTrue(old.affects("tvf_series_pending", null))
+    }
+
+    @Test fun malformedResponsesNeverCountAsLibraryChanges() {
+        val hash = "ab".repeat(12)
+        val version = List(4) { hash }.joinToString(".")
+        assertEquals(TvfreakRevision(hash, hash, hash, hash), TvfreakRevision.parse(version))
+        assertEquals(null, TvfreakRevision.parse("<html>error</html>"))
+        assertEquals(null, TvfreakRevision.parse(version.dropLast(1)))
+    }
+
+    @Test fun firstSaveAndLastRemovalAreBothAuthoritative() {
+        val empty = queue.copy(items = emptyList())
+        assertEquals(queue, tvfreakUpdatedRow(empty, queue))
+        assertEquals(empty, tvfreakUpdatedRow(queue, empty))
+        val pair = queue.copy(items = listOf(title, title.copy(id = "tt222")))
+        assertEquals(queue, tvfreakUpdatedRow(pair, queue))
+        assertEquals(pair, tvfreakUpdatedRow(queue, pair))
+    }
+
+    @Test fun newTitleKeepsLoadedPagesAndAdvancesSkipWithoutDuplicates() {
+        val old = queue.copy(items = (1..150).map { title.copy(id = "tt" + it) }, nextSkip = 150)
+        val added = title.copy(id = "tt0")
+        val fresh = queue.copy(items = listOf(added) + old.items.take(99), nextSkip = 100)
+        val updated = tvfreakUpdatedRow(old, fresh)
+        assertEquals(listOf(added) + old.items, updated.items)
+        assertEquals(151, updated.nextSkip)
+        assertEquals(updated, tvfreakUpdatedRow(updated, fresh))
+    }
 }
