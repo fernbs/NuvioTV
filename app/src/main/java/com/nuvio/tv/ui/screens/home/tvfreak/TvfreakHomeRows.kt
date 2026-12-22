@@ -5,6 +5,8 @@ import com.nuvio.tv.ui.screens.home.GridItem
 import com.nuvio.tv.ui.screens.home.ContinueWatchingItem
 import com.nuvio.tv.ui.screens.home.HomeRow
 import com.nuvio.tv.ui.screens.home.HeroCarouselRow
+import com.nuvio.tv.ui.screens.home.ModernCarouselItem
+import com.nuvio.tv.ui.screens.home.ModernPayload
 import com.nuvio.tv.ui.screens.home.MODERN_CONTINUE_WATCHING_ROW_KEY
 import com.nuvio.tv.ui.util.asStable
 import com.nuvio.tv.ui.screens.home.homeItemStatusKey
@@ -21,8 +23,10 @@ internal fun tvfreakHomeRows(
 ): List<HomeRow> {
     // A series can move from watchlist to watching while the two rows load.
     val started = rows.filterIsInstance<HomeRow.Catalog>().map { it.row }
-        .filter { it.addonId == TVFREAK_ADDON && it.catalogId == "tvf_watching" }
-        .flatMap { it.items }.flatMap { listOfNotNull(it.id, it.imdbId) }.toSet()
+        .filter { it.addonId == TVFREAK_ADDON && it.catalogId in watchingCatalogs }
+        .flatMap { it.items }.flatMap { item ->
+            listOfNotNull(item.id, item.imdbId).map { homeItemStatusKey(it, item.apiType) }
+        }.toSet()
     if (continuing.isEmpty() && started.isEmpty()) return rows
     val playing = continuing.mapTo(mutableSetOf()) { item ->
         when (item) {
@@ -36,9 +40,11 @@ internal fun tvfreakHomeRows(
         val row = (home as? HomeRow.Catalog)?.row ?: return@mapNotNull home
         if (row.catalogId !in queueCatalogs || row.addonId != TVFREAK_ADDON) return@mapNotNull home
         val visible = row.items.filterNot {
-            (row.catalogId == "tvf_series_pending" && (it.id in started || it.imdbId?.let(started::contains) == true)) ||
-                homeItemStatusKey(it.id, it.apiType) in playing ||
-                (it.imdbId != null && homeItemStatusKey(it.imdbId, it.apiType) in playing)
+            val pending = row.catalogId in savedCatalogs
+            listOfNotNull(it.id, it.imdbId).any { id ->
+                val key = homeItemStatusKey(id, it.apiType)
+                key in playing || (pending && key in started)
+            }
         }
         when {
             visible.size == row.items.size -> home
@@ -48,27 +54,62 @@ internal fun tvfreakHomeRows(
     }
 }
 
-// Native episode cards keep direct playback. The addon supplies only the
-// remaining shows after tvfreakHomeRows, with their real catalog actions.
+private val watchingCatalogs = setOf("tvf_watching", "tvf_movies_watching")
+private val savedCatalogs = setOf("tvf_series_pending", "tvf_movies_pending")
+
+// Alternate series and movies while preserving each source's ranking, actions
+// and typed IDs. A TV and a film can share a numeric TMDB ID.
+private fun mixedCards(rows: List<HeroCarouselRow>): List<ModernCarouselItem> {
+    val result = mutableListOf<ModernCarouselItem>()
+    val seen = mutableSetOf<Pair<String, String>>()
+    for (index in 0 until (rows.maxOfOrNull { it.items.size } ?: 0)) {
+        for (row in rows) {
+            val card = row.items.getOrNull(index) ?: continue
+            val payload = card.payload as? ModernPayload.Catalog
+            val id = payload?.itemId ?: card.key
+            val type = payload?.itemType ?: row.apiType.orEmpty()
+            if (seen.add(type to id)) result.add(card)
+        }
+    }
+    return result
+}
+
+// Keep the next pageable catalog on the row. When it runs out, hand off to
+// the next one without changing the row's focus key.
+private fun mergedRow(
+    rows: List<HeroCarouselRow>, key: String, title: String, native: HeroCarouselRow? = null
+): HeroCarouselRow? {
+    val cards = native?.items.orEmpty() + mixedCards(rows)
+    if (cards.isEmpty()) return null
+    val source = rows.firstOrNull { it.supportsSkip && it.hasMore } ?: rows.firstOrNull() ?: native ?: return null
+    return source.copy(key = key, title = title, items = cards.asStable())
+}
+
 internal fun tvfreakViewingRows(rows: List<HeroCarouselRow>, title: String): List<HeroCarouselRow> {
-    val shows = rows.filter { it.addonId == TVFREAK_ADDON && it.catalogId == "tvf_watching" }
+    val shows = rows.filter { it.addonId == TVFREAK_ADDON && it.catalogId in watchingCatalogs }
     if (shows.isEmpty()) return rows
     val native = rows.firstOrNull { it.key == MODERN_CONTINUE_WATCHING_ROW_KEY }
-    val extras = shows.flatMap { it.items }.distinctBy { it.metaPreview?.id ?: it.key }
-    val rest = rows.filterNot { it === native || it in shows }
-    if (native == null && extras.isEmpty()) return rest
-    val combined = shows.first().copy(
-        key = MODERN_CONTINUE_WATCHING_ROW_KEY,
-        title = title,
-        items = (native?.items.orEmpty() + extras).asStable()
-    )
-    return listOf(combined) + rest
+    val combined = mergedRow(shows, MODERN_CONTINUE_WATCHING_ROW_KEY, title, native)
+    return listOfNotNull(combined) + rows.filterNot { it === native || it in shows }
+}
+
+internal fun tvfreakHomeGroups(
+    rows: List<HeroCarouselRow>, watching: String, saved: String, picks: String
+): Map<TvfreakSection, List<HeroCarouselRow>> {
+    val sources = tvfreakViewingRows(rows, watching).groupBy { it.tvfreakSection() }
+    val home = buildList {
+        addAll(sources[TvfreakSection.NOW].orEmpty())
+        mergedRow(sources[TvfreakSection.SAVED].orEmpty(), "tvfreak_saved", saved)?.let { add(it) }
+        mergedRow(sources[TvfreakSection.PICKS].orEmpty(), "tvfreak_for_you", picks)?.let { add(it) }
+    }
+    val groups = sources - setOf(TvfreakSection.NOW, TvfreakSection.SAVED, TvfreakSection.PICKS)
+    return if (home.isEmpty()) groups else groups + (TvfreakSection.NOW to home)
 }
 
 // Classic and Grid render playback separately from their catalog rows.
 internal data class TvfreakShelves(
     val rows: List<HomeRow>,
-    val extraShows: CatalogRow?,
+    val extras: List<CatalogRow>,
     val grid: List<GridItem>
 )
 
@@ -76,34 +117,65 @@ internal fun tvfreakShelves(
     home: List<HomeRow>,
     catalogs: List<CatalogRow>,
     continuing: List<ContinueWatchingItem>,
-    grid: List<GridItem> = emptyList()
+    grid: List<GridItem> = emptyList(),
+    savedTitle: String? = null,
+    picksTitle: String? = null
 ): TvfreakShelves {
     val source = home.ifEmpty { catalogs.filter { it.items.isNotEmpty() }.map { HomeRow.Catalog(it) } }
     val filtered = tvfreakHomeRows(source, continuing)
-    val started = filtered.filterIsInstance<HomeRow.Catalog>().map { it.row }
-        .filter { it.addonId == TVFREAK_ADDON && it.catalogId == "tvf_watching" }
-    val cards = started.flatMap { it.items }.filterNot { it.id.startsWith("__placeholder_") }.distinctBy { it.id }
-    val extra = started.firstOrNull()?.takeIf { cards.isNotEmpty() }?.copy(items = cards)
-    val rows = filtered.filterNot {
-        when (it) {
-            is HomeRow.Catalog -> it.row.addonId == TVFREAK_ADDON && it.row.catalogId == "tvf_watching"
-            is HomeRow.PlaceholderCatalog -> it.addonId == TVFREAK_ADDON && it.catalogId == "tvf_watching"
-            else -> false
-        }
+    val seen = mutableSetOf<Pair<String, String>>()
+    val extras = filtered.filterIsInstance<HomeRow.Catalog>().map { it.row }
+        .filter { it.addonId == TVFREAK_ADDON && it.catalogId in watchingCatalogs }
+        .map { row -> row.copy(items = row.items.filter {
+            !it.id.startsWith("__placeholder_") && seen.add(it.apiType to it.id)
+        }) }.filter { it.items.isNotEmpty() }
+
+    fun priority(addon: String, catalog: String) = when {
+        addon != TVFREAK_ADDON -> 2
+        catalog in savedCatalogs -> 0
+        catalog in discovery -> 1
+        else -> 2
     }
+    fun title(addon: String, catalog: String): String? = when (priority(addon, catalog)) {
+        0 -> savedTitle
+        1 -> picksTitle
+        else -> null
+    }
+    val rows = filtered.mapNotNull { entry ->
+        when (entry) {
+            is HomeRow.Catalog -> with(entry.row) {
+                if (addonId == TVFREAK_ADDON && catalogId in watchingCatalogs) null
+                else title(addonId, catalogId)?.let { HomeRow.Catalog(copy(catalogName = it)) } ?: entry
+            }
+            is HomeRow.PlaceholderCatalog -> entry.takeUnless { it.addonId == TVFREAK_ADDON && it.catalogId in watchingCatalogs }
+            else -> entry
+        }
+    }.sortedBy { if (it is HomeRow.Catalog) priority(it.row.addonId, it.row.catalogId) else 2 }
+
     val pending = rows.filterIsInstance<HomeRow.Catalog>().map { it.row }
-        .filter { it.addonId == TVFREAK_ADDON && it.catalogId == "tvf_series_pending" }
-        .flatMap { it.items }.mapTo(mutableSetOf()) { it.id }
+        .filter { it.addonId == TVFREAK_ADDON && it.catalogId in savedCatalogs }
+        .associate { it.catalogId to it.items.mapTo(mutableSetOf()) { item -> item.id } }
     fun hidden(addon: String, catalog: String) = addon == TVFREAK_ADDON &&
-        (catalog == "tvf_watching" || (catalog == "tvf_series_pending" && pending.isEmpty()))
-    val visible = grid.filterNot {
+        (catalog in watchingCatalogs || (catalog in savedCatalogs && pending[catalog].isNullOrEmpty()))
+    val visible = grid.mapNotNull { item ->
+        when (item) {
+            is GridItem.SectionDivider -> if (hidden(item.addonId, item.catalogId)) null
+                else item.copy(catalogName = title(item.addonId, item.catalogId) ?: item.catalogName)
+            is GridItem.SeeAll -> item.takeUnless { hidden(it.addonId, it.catalogId) }
+            is GridItem.Content -> item.takeUnless {
+                hidden(it.addonId, it.catalogId) || (it.addonId == TVFREAK_ADDON &&
+                    it.catalogId in savedCatalogs && it.item.id !in pending[it.catalogId].orEmpty())
+            }
+            else -> item
+        }
+    }.sortedBy {
         when (it) {
-            is GridItem.SectionDivider -> hidden(it.addonId, it.catalogId)
-            is GridItem.SeeAll -> hidden(it.addonId, it.catalogId)
-            is GridItem.Content -> hidden(it.addonId, it.catalogId) ||
-                (it.addonId == TVFREAK_ADDON && it.catalogId == "tvf_series_pending" && it.item.id !in pending)
-            else -> false
+            is GridItem.Hero -> -1
+            is GridItem.SectionDivider -> priority(it.addonId, it.catalogId)
+            is GridItem.Content -> priority(it.addonId, it.catalogId)
+            is GridItem.SeeAll -> priority(it.addonId, it.catalogId)
+            else -> 2
         }
     }
-    return TvfreakShelves(rows, extra, visible)
+    return TvfreakShelves(rows, extras, visible)
 }

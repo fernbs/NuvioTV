@@ -19,14 +19,17 @@ import com.nuvio.tv.ui.components.PosterCardStyle
 // These titles have no native playback target. Open their details without
 // inventing an episode or a progress value.
 class TvfreakSeriesCards(
-    private val row: CatalogRow,
+    private val rows: List<CatalogRow>,
     private val style: PosterCardStyle,
     private val ratings: Boolean,
     private val open: (String, String, String) -> Unit,
     private val options: (MetaPreview, String) -> Unit,
     private val seeAll: (String, String, String) -> Unit
 ) {
-    val count = row.items.size + if (row.hasMore) 1 else 0
+    private val cards = rows.flatMap { row -> row.items.map { row to it } }
+    private val more = rows.filter { it.hasMore }
+    val count = cards.size + more.size
+    fun itemAt(index: Int) = cards.getOrNull(index)?.second
 
     @OptIn(ExperimentalTvMaterial3Api::class)
     fun append(
@@ -35,7 +38,7 @@ class TvfreakSeriesCards(
         focus: MutableMap<Int, FocusRequester>,
         focused: (Int) -> Unit
     ) {
-        scope.itemsIndexed(row.items, key = { _, show -> "tvfreak_resume_${show.id}" }) { index, show ->
+        scope.itemsIndexed(cards, key = { _, card -> "tvfreak_resume_${card.second.apiType}_${card.second.id}" }) { index, (row, show) ->
             val position = offset + index
             ContentCard(
                 item = show,
@@ -47,13 +50,13 @@ class TvfreakSeriesCards(
                 onLongPress = { options(show, row.addonBaseUrl) }
             )
         }
-        if (row.hasMore) scope.item(key = "tvfreak_resume_all") {
-            val position = offset + row.items.size
+        scope.itemsIndexed(more, key = { _, row -> "tvfreak_all_${row.catalogId}" }) { index, row ->
+            val position = offset + cards.size + index
             Button(
                 onClick = { seeAll(row.catalogId, row.addonId, row.apiType) },
                 modifier = Modifier.onFocusChanged { if (it.isFocused) focused(position) }
                     .focusRequester(focus.getOrPut(position) { FocusRequester() })
-            ) { Text(stringResource(R.string.action_see_all)) }
+            ) { Text(stringResource(R.string.action_see_all) + " · " + stringResource(if (row.apiType == "movie") R.string.type_movies else R.string.type_series)) }
         }
     }
 }

@@ -302,7 +302,8 @@ internal suspend fun HomeViewModel.loadAllCatalogsPipeline(
         val (picks, lazyHomeCatalogs) = deferred.partition { (addon, catalog) ->
             addon.id == com.nuvio.tv.ui.screens.home.tvfreak.TVFREAK_ADDON &&
                 (catalog.id in com.nuvio.tv.ui.screens.home.tvfreak.discovery ||
-                    catalog.id == "tvf_series_pending" || catalog.id == "tvf_movies_pending" || catalog.id == "tvf_watching")
+                    catalog.id == "tvf_series_pending" || catalog.id == "tvf_movies_pending" ||
+                    catalog.id == "tvf_watching" || catalog.id == "tvf_movies_watching")
         }
         val eagerHomeCatalogs = if (isGridLayout) catalogsToLoad else catalogsToLoad.take(eagerCatalogLoadCount) + picks
 

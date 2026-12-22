@@ -272,15 +272,17 @@ fun ClassicHomeContent(
             focusState.verticalScrollIndex == 0 &&
             focusState.verticalScrollOffset == 0
     }
-    val shelves = remember(uiState.homeRows, uiState.catalogRows, uiState.continueWatchingItems,
+    val savedTitle = stringResource(R.string.library_watchlist)
+    val picksTitle = stringResource(R.string.tvfreak_picks)
+    val shelves = remember(savedTitle, picksTitle, uiState.homeRows, uiState.catalogRows, uiState.continueWatchingItems,
         uiState.continueWatchingEnabled, uiState.gridItems) {
         com.nuvio.tv.ui.screens.home.tvfreak.tvfreakShelves( // TVFREAK
             uiState.homeRows, uiState.catalogRows,
             if (uiState.continueWatchingEnabled) uiState.continueWatchingItems else emptyList(),
-            uiState.gridItems
+            uiState.gridItems, savedTitle, picksTitle
         )
     }
-    val seriesCards = shelves.extraShows?.let {
+    val seriesCards = shelves.extras.takeIf { it.isNotEmpty() }?.let {
         com.nuvio.tv.ui.screens.home.tvfreak.TvfreakSeriesCards( // TVFREAK
             it, posterCardStyle, uiState.homeImdbRatingsVisibility.showRatings,
             onNavigateToDetail, onCatalogItemLongPress, onNavigateToCatalogSeeAll
@@ -705,7 +707,7 @@ fun ClassicHomeContent(
                         if (uiState.classicFocusGradientEnabled) {
                             focusedArtwork = uiState.continueWatchingItems.getOrNull(itemIndex)
                                 ?.toClassicFocusArtwork(uiState.focusedPosterBackdropExpandEnabled)
-                                ?: shelves.extraShows?.items?.getOrNull(itemIndex - uiState.continueWatchingItems.size)
+                                ?: seriesCards?.itemAt(itemIndex - uiState.continueWatchingItems.size)
                                     ?.toClassicFocusArtwork(uiState.focusedPosterBackdropExpandEnabled)
                         }
                     },
