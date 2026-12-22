@@ -21,6 +21,8 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.key.*
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
+import com.nuvio.tv.ui.screens.home.catalogKey
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.Lifecycle
@@ -48,18 +50,47 @@ internal fun TvfreakHome(
     content: @Composable (ModernHomePresentationState, HomeScreenFocusState, FocusRequester, @Composable () -> Unit) -> Unit
 ) {
     val watching = stringResource(R.string.continue_watching)
-    val watchlist = stringResource(R.string.library_watchlist)
+    val savedSeries = stringResource(R.string.tvfreak_saved_series)
+    val savedMovies = stringResource(R.string.tvfreak_saved_movies)
     val pickSeries = stringResource(R.string.tvfreak_picks_series)
     val pickMovies = stringResource(R.string.tvfreak_picks_movies)
-    val groups = remember(source.rows, watching, watchlist, pickSeries, pickMovies) {
-        tvfreakHomeGroups(source.rows, watching, watchlist, pickSeries, pickMovies)
+    val groups = remember(source.rows, watching, savedSeries, savedMovies, pickSeries, pickMovies) {
+        tvfreakHomeGroups(source.rows, watching, savedSeries, savedMovies, pickSeries, pickMovies)
     }
     val sections = remember(groups.keys) { TvfreakSection.entries.filter { it in groups } }
     var selected by rememberSaveable { mutableStateOf<TvfreakSection?>(null) }
     val section = selected?.takeIf { it in groups } ?: sections.firstOrNull()
-    val shown = remember(groups, section) {
-        val rows = section?.let { groups[it] }.orEmpty()
-        ModernHomePresentationState(rows.asStable(), buildCarouselRowLookups(rows))
+    val profileId by viewModel.profileManager.activeProfileId.collectAsState()
+    var homeFilter by rememberListFilter(profileId)
+    var listsFilter by rememberListFilter(profileId)
+    var editingLists by remember(profileId, section) { mutableStateOf(false) }
+    val onHome = section == TvfreakSection.NOW
+    val current = if (onHome) homeFilter else listsFilter
+    val lists = remember(groups) {
+        groups[TvfreakSection.LISTS].orEmpty().filter { it.catalogId.isPersonalList(it.addonId) }
+            .distinctBy { it.catalogId }
+    }
+    val view = remember(groups, section, current) { listView(groups, section, current) }
+    val shown = remember(view.rows) {
+        ModernHomePresentationState(view.rows.asStable(), buildCarouselRowLookups(view.rows))
+    }
+    // Filtering may hide every card on the first page. Continue from the
+    // unfiltered sources, independently of the visible row and its focus.
+    for (row in view.targets) {
+        if (!current.needsAllPages && current.catalog == null) continue
+        val catalog = row.catalogId ?: continue
+        val type = row.apiType ?: continue
+        if (row.addonId != TVFREAK_ADDON) continue
+        key(row.key) {
+            val placeholder = row.isLoading && row.items.firstOrNull()?.metaPreview == null
+            LaunchedEffect(viewModel, profileId, row.items.size, row.hasMore, placeholder, current) {
+                if (placeholder) {
+                    viewModel.requestLazyCatalogLoad(viewModel.catalogKey(TVFREAK_ADDON, type, catalog))
+                } else if (!row.isLoading && current.needsAllPages && row.supportsSkip && row.hasMore) {
+                    viewModel.onEvent(HomeEvent.OnLoadMoreCatalog(catalog, TVFREAK_ADDON, type))
+                }
+            }
+        }
     }
     val owner = LocalLifecycleOwner.current
     val picks = remember(source.rows) {
@@ -78,22 +109,47 @@ internal fun TvfreakHome(
             }
         }
     }
-    val profileId by viewModel.profileManager.activeProfileId.collectAsState()
     var filters by remember(profileId) { mutableStateOf(viewModel.readTvfreakFilters(profileId)) }
     var editing by remember(profileId) { mutableStateOf(false) }
     val tabsFocus = remember { FocusRequester() }
     val rowsFocus = LocalContentFocusRequester.current
-    key(section) {
+    val showListControl = section == TvfreakSection.LISTS || onHome &&
+        (lists.isNotEmpty() || current != ListFilter() || source.rows.any { it.tvfreakSection() == TvfreakSection.SAVED })
+    val label = when {
+        view.empty -> stringResource(R.string.tvfreak_no_matches)
+        current.catalog != null -> lists.firstOrNull { it.catalogId == current.catalog }?.title
+        else -> null
+    }
+    key(section, current) {
         val initialFocus = remember {
             if (saved.focusedRowKey?.let { it in shown.lookups.rowByKey.map } == true) saved else HomeScreenFocusState()
         }
-        content(shown, initialFocus, tabsFocus) {
-            TvfreakTabs(sections, section, tabsFocus, filters.isNotEmpty(),
-                if (picks.isNotEmpty() || filters.isNotEmpty()) ({ editing = true }) else null
+        val header: @Composable () -> Unit = {
+            TvfreakTabs(
+                sections, section, tabsFocus, filters.isNotEmpty(),
+                if (picks.isNotEmpty() || filters.isNotEmpty()) ({ editing = true }) else null,
+                label ?: stringResource(R.string.tvfreak_filter_button), current != ListFilter(),
+                if (showListControl) ({ editingLists = true }) else null
             ) { target ->
-                if (section == target) rowsFocus.requestFocus() else selected = target
+                if (section != target) selected = target
+                else if (view.rows.isNotEmpty()) rowsFocus.requestFocus()
+                else if (showListControl) editingLists = true
             }
         }
+        if (view.empty && view.rows.isEmpty()) {
+            Box(Modifier.fillMaxSize().background(NuvioTheme.colors.Background)) {
+                header()
+                Text(stringResource(R.string.tvfreak_empty_filter), Modifier.align(Alignment.Center),
+                    color = NuvioTheme.colors.TextSecondary)
+            }
+            LaunchedEffect(Unit) { tabsFocus.requestFocus() }
+        } else {
+            content(shown, initialFocus, tabsFocus, header)
+        }
+    }
+    if (editingLists) TvfreakListDialog(current, onHome, lists, { editingLists = false }) { changed ->
+        editingLists = false
+        if (onHome) homeFilter = changed else listsFilter = changed
     }
     if (editing) TvfreakFilterDialog(filters, { editing = false }) { changed ->
         editing = false
@@ -134,6 +190,9 @@ private fun TvfreakTabs(
     requester: FocusRequester,
     filtered: Boolean,
     edit: (() -> Unit)?,
+    listLabel: String,
+    listFiltered: Boolean,
+    editLists: (() -> Unit)?,
     choose: (TvfreakSection) -> Unit
 ) {
     val accent = NuvioTheme.colors.Secondary
@@ -176,6 +235,25 @@ private fun TvfreakTabs(
                     Spacer(Modifier.align(Alignment.BottomCenter).width(38.dp).height(3.dp)
                         .background(gradient, RoundedCornerShape(2.dp)))
                 }
+            }
+        }
+        if (editLists != null) {
+            var focused by remember { mutableStateOf(false) }
+            val ink = when {
+                focused -> NuvioTheme.colors.OnSecondary
+                listFiltered -> accent
+                else -> NuvioTheme.colors.TextPrimary
+            }
+            Row(
+                Modifier.onFocusChanged { focused = it.isFocused }
+                    .background(if (focused) accent else accent.copy(alpha = if (listFiltered) .21f else .08f),
+                        RoundedCornerShape(10.dp))
+                    .clickable(onClick = editLists).height(36.dp).padding(horizontal = 10.dp),
+                verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)
+            ) {
+                Icon(Icons.Default.FilterList, stringResource(R.string.tvfreak_list_filters), Modifier.size(16.dp), tint = ink)
+                Text(listLabel, Modifier.widthIn(max = 112.dp), color = ink, fontWeight = FontWeight.Bold,
+                    fontSize = 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
         }
         if (edit != null) {

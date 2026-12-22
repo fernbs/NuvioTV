@@ -245,33 +245,86 @@ class TvfreakHomeTest {
         val own = saved.copy(key = "personal", catalogId = "tvf_list_12")
         val moviePicks = films.copy(key = "moviePicks", catalogId = "tvf_recs_movies")
         val rows = listOf(moviePicks, recommendations, own, saved, pausedFilms, films)
-        val groups = tvfreakHomeGroups(rows, "Seguir viendo", "Por empezar", "Para ti · Series", "Para ti · Cine")
+        val groups = tvfreakHomeGroups(rows, "Seguir viendo", "Por empezar · Series", "Por empezar · Cine",
+            "Para ti · Series", "Para ti · Cine")
         assertEquals(setOf(TvfreakSection.NOW, TvfreakSection.LISTS), groups.keys)
         val home = groups.getValue(TvfreakSection.NOW)
-        assertEquals(listOf("Seguir viendo", "Por empezar", "Para ti · Series", "Para ti · Cine"), home.map { it.title })
-        assertEquals(listOf(series), home[2].items.list)
-        assertEquals(listOf(film), home[3].items.list)
-        assertEquals("tvf_recs_series", home[2].catalogId)
-        assertEquals("tvf_recs_movies", home[3].catalogId)
-        assertEquals(4, home.map { it.key }.distinct().size)
-        assertEquals(listOf(series, film), home[1].items.list)
-        assertEquals("tvf_movies_pending", home[1].catalogId)
+        assertEquals(listOf("Seguir viendo", "Por empezar · Series", "Por empezar · Cine",
+            "Para ti · Series", "Para ti · Cine"), home.map { it.title })
+        assertEquals(listOf("tvf_movies_watching", "tvf_series_pending", "tvf_movies_pending",
+            "tvf_recs_series", "tvf_recs_movies"), home.map { it.catalogId })
+        assertEquals(listOf(series, film, series, film), home.drop(1).map { it.items.single() })
+        assertEquals(5, home.map { it.key }.distinct().size)
+        assertTrue(!home[1].hasMore && home[2].hasMore)
         assertEquals(listOf(own), groups[TvfreakSection.LISTS])
-        val noProgress = tvfreakHomeGroups(listOf(recommendations, saved), "Now", "Saved", "Series", "Movies")
+        assertEquals(home.filterIndexed { i, _ -> i != 2 },
+            listView(groups, TvfreakSection.NOW, ListFilter(type = ListType.SERIES)).rows)
+        assertEquals(home.filterIndexed { i, _ -> i != 1 },
+            listView(groups, TvfreakSection.NOW, ListFilter(type = ListType.MOVIES)).rows)
+        assertEquals(listOf(home.first(), own) + home.takeLast(2),
+            listView(groups, TvfreakSection.NOW, ListFilter(catalog = own.catalogId)).rows)
+        assertEquals(home, listView(groups, TvfreakSection.NOW, ListFilter()).rows)
+        val noProgress = tvfreakHomeGroups(listOf(recommendations, saved), "Now", "Saved", "Films", "Series", "Movies")
         assertEquals(listOf("Saved", "Series"), noProgress.getValue(TvfreakSection.NOW).map { it.title })
-        val onlyPicks = tvfreakHomeGroups(listOf(recommendations), "Now", "Saved", "Series", "Movies")
+        val onlyPicks = tvfreakHomeGroups(listOf(recommendations), "Now", "Saved", "Films", "Series", "Movies")
         assertEquals("Series", onlyPicks.getValue(TvfreakSection.NOW).single().title)
         val onlyFilms = tvfreakHomeGroups(listOf(recommendations.copy(items = StableList()), moviePicks),
-            "Now", "Saved", "Series", "Movies")
+            "Now", "Saved", "Films", "Series", "Movies")
         assertEquals("Movies", onlyFilms.getValue(TvfreakSection.NOW).single().title)
     }
 
     @Test fun classicAndGridShowSavedBeforePicksEvenWhenTheCatalogOrderDiffers() {
         val recs = queue.copy(catalogId = "tvf_recs_series")
-        val cards = listOf(queue.copy(catalogId = "tvf_recs_movies", rawType = "movie"), recs, queue)
+        val cards = listOf(queue.copy(catalogId = "tvf_recs_movies", rawType = "movie"), recs,
+            queue.copy(catalogId = "tvf_movies_pending", rawType = "movie"), queue)
         val grid = cards.map { GridItem.SectionDivider(it.catalogName, it.catalogId, "", it.addonId, it.apiType) }
-        val ordered = tvfreakShelves(emptyList(), cards, emptyList(), grid, "Saved", "Series", "Movies")
-        assertEquals(listOf("Saved", "Series", "Movies"), ordered.rows.map { (it as HomeRow.Catalog).row.catalogName })
-        assertEquals(listOf("Saved", "Series", "Movies"), ordered.grid.map { (it as GridItem.SectionDivider).catalogName })
+        val ordered = tvfreakShelves(emptyList(), cards, emptyList(), grid, "Saved", "Films", "Series", "Movies")
+        assertEquals(listOf("Saved", "Films", "Series", "Movies"), ordered.rows.map { (it as HomeRow.Catalog).row.catalogName })
+        assertEquals(listOf("Saved", "Films", "Series", "Movies"), ordered.grid.map { (it as GridItem.SectionDivider).catalogName })
+    }
+
+    private fun listRow(vararg years: String?): HeroCarouselRow {
+        val catalog = queue.copy(catalogId = "tvf_list_8", rawType = "movie")
+        val cards = years.mapIndexed { i, date ->
+            buildCatalogItem(title.copy(id = "tt$i", rawType = "movie", name = "Title ${years.size - i}",
+                releaseInfo = date), catalog, false, 0)
+        }
+        return HeroCarouselRow("personal", "Seasonal", 0, StableList(cards), catalog.catalogId,
+            TVFREAK_ADDON, "movie", supportsSkip = true, hasMore = true)
+    }
+
+    @Test fun listSelectionUsesCatalogIdentityAndCanBeReset() {
+        val row = listRow("2015", "2024")
+        val other = row.copy(key = "other", catalogId = "tvf_list_9")
+        val lists = listOf(other, row)
+        val groups = mapOf(TvfreakSection.LISTS to lists)
+        val selected = ListFilter(catalog = row.catalogId)
+        assertEquals(listOf(row), listView(groups, TvfreakSection.LISTS, selected).rows)
+        assertEquals(lists, listView(groups, TvfreakSection.LISTS, ListFilter()).rows)
+        assertTrue(!selected.accepts(row.copy(addonId = "external")))
+        assertTrue(listView(groups, TvfreakSection.LISTS, selected.copy(catalog = "tvf_list_99")).empty)
+        assertTrue(listView(groups, TvfreakSection.LISTS, ListFilter(type = ListType.SERIES)).empty)
+    }
+
+    @Test fun filterKeepsPagingSourceEvenWhenOnlyLaterPagesMatch() {
+        val first = listRow(*Array(100) { "2009" })
+        val next = listRow(*Array(101) { if (it == 100) "2020" else "2009" })
+        val filter = ListFilter(catalog = first.catalogId, era = ListEra.RECENT)
+        fun page(row: HeroCarouselRow) = listView(mapOf(TvfreakSection.LISTS to listOf(row)), TvfreakSection.LISTS, filter)
+        assertTrue(page(first).empty && filter.needsAllPages)
+        assertEquals(first, page(first).targets.single())
+        assertEquals(next.items.last(), page(next).rows.single().items.single())
+        assertEquals(101, next.items.size)
+    }
+
+    @Test fun yearsAndOrderingKeepUnknownDatesLastAndPreserveActions() {
+        val row = listRow("2010", null, "2020", "2009", "2019")
+        fun sorted(order: ListOrder) = ListFilter(order = order).apply(row)!!.items.map { it.metaPreview?.releaseInfo }
+        assertEquals(listOf("2020", "2019", "2010", "2009", null), sorted(ListOrder.NEWEST))
+        assertEquals(listOf("2009", "2010", "2019", "2020", null), sorted(ListOrder.OLDEST))
+        assertEquals(row.items.reversed(), ListFilter(order = ListOrder.TITLE).apply(row)!!.items.list)
+        assertEquals(listOf(row.items[0], row.items[4]), ListFilter(era = ListEra.TENS).apply(row)!!.items.list)
+        assertEquals(row.items[3], ListFilter(era = ListEra.EARLIER).apply(row)!!.items.single())
+        assertEquals(row, ListFilter().apply(row))
     }
 }

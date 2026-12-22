@@ -96,6 +96,27 @@
     <string name="trakt_library_error_fetch_watchlist_movies">No se pudieron cargar las películas por empezar</string>
     <string name="trakt_library_error_fetch_watchlist_shows">No se pudieron cargar las series por empezar</string>
     <string name="tvfreak_picks">Para ti</string>
+    <string name="tvfreak_saved_series">Por empezar · Series</string>
+    <string name="tvfreak_saved_movies">Por empezar · Cine</string>
+    <string name="tvfreak_list_filters">Filtros de listas</string>
+    <string name="tvfreak_all_lists">Todas las listas</string>
+    <string name="tvfreak_list">Lista</string>
+    <string name="tvfreak_filter_button">Filtros</string>
+    <string name="tvfreak_no_matches">Sin resultados</string>
+    <string name="tvfreak_empty_filter">Ningún título coincide con los filtros de esta lista.</string>
+    <string-array name="tvfreak_list_types">
+        <item>Contenido</item>
+        <item>Todo</item>
+        <item>Series</item>
+        <item>Cine</item>
+    </string-array>
+    <string-array name="tvfreak_list_order">
+        <item>Orden</item>
+        <item>Original</item>
+        <item>Título A–Z</item>
+        <item>Más recientes</item>
+        <item>Más antiguas</item>
+    </string-array>
     <string name="tvfreak_picks_series">Para ti · Series</string>
     <string name="tvfreak_picks_movies">Para ti · Cine</string>
     <string name="tvfreak_next">Próximamente</string>
