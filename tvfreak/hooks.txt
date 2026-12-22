@@ -15,7 +15,7 @@
 1 ui/screens/player/LoadingOverlay.kt
 1 ui/screens/player/SkipIntroButton.kt
 1 ui/screens/settings/SettingsValueRows.kt
-1 ui/screens/home/HomeScreen.kt
+2 ui/screens/home/HomeScreen.kt
 4 ui/screens/home/ModernHomeContent.kt
 1 ui/screens/home/ModernHomeRowsList.kt
 3 MainActivity.kt
@@ -25,14 +25,15 @@
 1 ui/components/NuvioDialog.kt
 1 ui/screens/detail/HeroSection.kt
 2 ui/screens/home/HomeViewModelCatalogPipeline.kt
-2 ui/screens/library/LibraryScreen.kt
+3 ui/screens/library/LibraryScreen.kt
 2 ui/screens/player/EpisodesSidePanel.kt
 2 ui/screens/search/SearchScreen.kt
 2 ui/screens/settings/SettingsScreen.kt
-1 ui/screens/CatalogSeeAllScreen.kt
+2 ui/screens/CatalogSeeAllScreen.kt
 1 ui/screens/cast/CastDetailScreen.kt
 1 ui/screens/collection/FolderDetailScreen.kt
 1 ui/screens/home/HomeViewModelMdbListBatchPrefetch.kt
 2 ui/screens/home/ModernHomeHero.kt
 1 ui/screens/search/DiscoverScreen.kt
 1 ui/screens/tmdb/TmdbEntityBrowseScreen.kt
+1 data/repository/TraktLibraryService.kt
