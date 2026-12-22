@@ -40,7 +40,7 @@ const VARIANTS = {
   _copper: ['#ffbd6b', '#e0603a'],
   _graphite: ['#e3e6ec', '#6c7383'],
 }
-const BG = ['#182719', '#080c09'] // fondo oscuro, parecido al de Nuvio
+// La calavera y sus huecos son transparentes en todos los recursos de Android TV.
 
 // Rectángulos de la calavera y del texto en unidades de píxel
 function skullRects(ox, oy) {
@@ -69,9 +69,8 @@ const svgRects = (rects, u, x0, y0) =>
   `<path shape-rendering="crispEdges" d="${rects.map(([x, y, w, h]) =>
     `M${x0 + x * u},${y0 + y * u}h${w * u}v${h * u + 0.5}h${-w * u}z`).join('')}"/>`
 
-function defs(id, [c1, c2], w, h) {
+function defs(id, [c1, c2]) {
   return `<defs>
-    <radialGradient id="bg${id}" cx="50%" cy="38%" r="75%"><stop offset="0" stop-color="${BG[0]}"/><stop offset="1" stop-color="${BG[1]}"/></radialGradient>
     <linearGradient id="fg${id}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${c1}"/><stop offset="1" stop-color="${c2}"/></linearGradient>
   </defs>`
 }
@@ -81,7 +80,6 @@ function iconSvg(size, colors) {
   const u = (size * 0.56) / SKULL_W
   const x0 = (size - SKULL_W * u) / 2, y0 = (size - SKULL_H * u) / 2
   return `<svg xmlns="http://www.w3.org/2000/svg" width="${size}" height="${size}" viewBox="0 0 ${size} ${size}">${defs('', colors)}
-    <rect width="${size}" height="${size}" fill="url(#bg)"/>
     <g fill="url(#fg)">${svgRects(skullRects(0, 0), u, x0, y0)}</g></svg>`
 }
 
@@ -93,17 +91,15 @@ function bannerSvg(w, h, colors) {
   const x0 = (w - totalW * u) / 2, y0 = (h - SKULL_H * u) / 2
   const textY = (SKULL_H - WORD_H) / 2
   return `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}">${defs('', colors)}
-    <rect width="${w}" height="${h}" fill="url(#bg)"/>
     <g fill="url(#fg)">${svgRects(skullRects(0, 0), u, x0, y0)}</g>
     <g fill="#ffffff">${svgRects(wordRects(SKULL_W + gap, textY), u, x0, y0)}</g></svg>`
 }
 
-// Glifo para los ajustes (sustituye trakt_tv_favicon.svg): icono con esquinas redondeadas
+// Glifo para los ajustes (sustituye trakt_tv_favicon.svg): calavera sin placa de fondo
 function glyphSvg(colors) {
   const s = 48, u = 2.8
   const x0 = (s - SKULL_W * u) / 2, y0 = (s - SKULL_H * u) / 2
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48">${defs('', colors)}
-    <rect width="48" height="48" rx="10" fill="url(#bg)"/>
     <g fill="url(#fg)">${svgRects(skullRects(0, 0), u, x0, y0)}</g></svg>`
 }
 
@@ -147,7 +143,6 @@ function splashSvg(colors) {
   const size = 1080, u = (size * 0.4) / SKULL_W
   const x0 = (size - SKULL_W * u) / 2, y0 = (size - SKULL_H * u) / 2
   return `<svg xmlns="http://www.w3.org/2000/svg" width="${size}" height="${size}" viewBox="0 0 ${size} ${size}">${defs('', colors)}
-    <rect width="${size}" height="${size}" fill="#0c100e"/>
     <g fill="url(#fg)">${svgRects(skullRects(0, 0), u, x0, y0)}</g></svg>`
 }
 
@@ -162,8 +157,21 @@ const THEME_WORDMARKS = {
 }
 
 function png(svg, file) {
+  const image = new Resvg(svg).render()
+  if (path.basename(file) !== 'preview.png') {
+    const { width, height, pixels } = image
+    const alpha = (x, y) => pixels[(y * width + x) * 4 + 3]
+    if (alpha(0, 0) || alpha(width - 1, height - 1)) throw new Error('Fondo opaco en ' + file)
+    if (width === height) {
+      const step = width * (file.endsWith('app_logo_mark.png') ? 0.4 : 0.56) / SKULL_W
+      const center = width / 2
+      if (!alpha(center, center) || alpha(Math.floor(center - 2.5 * step), center)) {
+        throw new Error('Revisar el recorte de la calavera en ' + file)
+      }
+    }
+  }
   fs.mkdirSync(path.dirname(file), { recursive: true })
-  fs.writeFileSync(file, new Resvg(svg).render().asPng())
+  fs.writeFileSync(file, image.asPng())
 }
 
 const ICON_SIZES = { mdpi: 48, hdpi: 72, xhdpi: 96, xxhdpi: 144, xxxhdpi: 192 }
@@ -199,7 +207,7 @@ names.forEach((n, i) => {
 })
 // Logo horizontal sobre fondo oscuro, como en los ajustes
 const wm = wordmarkVector().match(/pathData="([^"]+)"/)[1]
-parts.push(`<rect x="20" y="1010" width="560" height="120" rx="12" fill="#11131a"/><g transform="translate(70,1026) scale(8)"><path fill="#fff" d="${wm}"/></g>`)
+parts.push(`<g transform="translate(70,1026) scale(8)"><path fill="#fff" d="${wm}"/></g>`)
 parts.push(`<image href="data:image/svg+xml;base64,${Buffer.from(glyphSvg(def)).toString('base64')}" x="610" y="1010" width="120" height="120"/>`)
 const sheet = `<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="${W}" height="1150">${parts.join('')}</svg>`
 png(sheet, path.join(OUT, 'preview.png'))
