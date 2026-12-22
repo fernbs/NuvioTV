@@ -190,7 +190,21 @@ fun GridHomeContent(
     }
 
     // Offset for section indices: pre-items + continue watching item (if present)
-    val gridItems = uiState.gridItems
+    val shelves = remember(uiState.homeRows, uiState.catalogRows, uiState.continueWatchingItems,
+        uiState.continueWatchingEnabled, uiState.gridItems) {
+        com.nuvio.tv.ui.screens.home.tvfreak.tvfreakShelves( // TVFREAK
+            uiState.homeRows, uiState.catalogRows,
+            if (uiState.continueWatchingEnabled) uiState.continueWatchingItems else emptyList(),
+            uiState.gridItems
+        )
+    }
+    val seriesCards = shelves.extraShows?.let {
+        com.nuvio.tv.ui.screens.home.tvfreak.TvfreakSeriesCards( // TVFREAK
+            it, posterCardStyle, uiState.homeImdbRatingsVisibility.showRatings,
+            onNavigateToDetail, onCatalogItemLongPress, onNavigateToCatalogSeeAll
+        )
+    }
+    val gridItems = shelves.grid
     val continueWatchingItems = remember(
         uiState.continueWatchingEnabled,
         uiState.continueWatchingItems,
@@ -205,7 +219,8 @@ fun GridHomeContent(
             emptyList()
         }
     }
-    val continueWatchingOffset = if (continueWatchingItems.isNotEmpty()) 1 else 0
+    val hasContinueWatching = uiState.continueWatchingEnabled && (continueWatchingItems.isNotEmpty() || seriesCards != null)
+    val continueWatchingOffset = if (hasContinueWatching) 1 else 0
 
     LaunchedEffect(gridItems, gridFocusState.hasSavedFocus, gridFocusState.focusedItemKey) {
         // Restore once per screen entry, not again when background catalog loads finish.
@@ -255,7 +270,6 @@ fun GridHomeContent(
     val shouldRestoreHeroFocus = gridFocusState.hasSavedFocus &&
         gridFocusState.focusedItemKey == "hero"
     val firstGridItemFocusRequester = remember { FocusRequester() }
-    val hasContinueWatching = continueWatchingItems.isNotEmpty()
     val hasStandaloneFocusableGridItem = remember(gridItems) {
         gridItems.any { it is GridItem.Content || it is GridItem.SeeAll }
     }
@@ -526,7 +540,7 @@ fun GridHomeContent(
             }
 
             // Emit Continue Watching as a dedicated item
-            if (continueWatchingItems.isNotEmpty()) {
+            if (hasContinueWatching) {
                 item(
                     key = "continue_watching",
                     span = { GridItemSpan(maxLineSpan) },
@@ -540,6 +554,7 @@ fun GridHomeContent(
                         }
                     }
                     GridContinueWatchingSection(
+                        seriesCards = seriesCards, // TVFREAK
                         modifier = Modifier.fillMaxWidth(),
                         fullWidth = gridWidth,
                         items = continueWatchingItems,

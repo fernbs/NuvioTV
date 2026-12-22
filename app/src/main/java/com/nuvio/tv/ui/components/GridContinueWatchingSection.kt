@@ -67,16 +67,18 @@ fun GridContinueWatchingSection(
     cardStyle: ContinueWatchingCardStyle = ContinueWatchingCardStyle.CARD,
     cornerRadius: Dp = NuvioTheme.radii.md,
     posterCardWidth: Dp? = null,
-    posterCardHeight: Dp? = null
+    posterCardHeight: Dp? = null,
+    seriesCards: com.nuvio.tv.ui.screens.home.tvfreak.TvfreakSeriesCards? = null // TVFREAK
 ) {
-    if (items.isEmpty()) return
+    val cardCount = items.size + (seriesCards?.count ?: 0) // TVFREAK
+    if (cardCount == 0) return
 
     var optionsItem by remember { mutableStateOf<ContinueWatchingItem?>(null) }
     var lastRequestedFocusIndex by remember { mutableIntStateOf(-1) }
     var pendingFocusIndex by remember { mutableStateOf<Int?>(null) }
 
     LaunchedEffect(focusedItemIndex) {
-        if (focusedItemIndex >= 0 && focusedItemIndex < items.size) {
+        if (focusedItemIndex >= 0 && focusedItemIndex < cardCount) {
             if (lastRequestedFocusIndex == focusedItemIndex) return@LaunchedEffect
             var focused = false
             for (attempt in 0 until 3) {
@@ -125,7 +127,7 @@ fun GridContinueWatchingSection(
                     // composed, and focus then lands wherever the directional search goes.
                     val visible = listState.layoutInfo.visibleItemsInfo
                         .map { it.index }
-                        .filter { it in items.indices }
+                        .filter { it in 0 until cardCount }
                     val remembered = lastFocusedIndex.intValue
                     val idx = remembered.takeIf { it in visible }
                         ?: visible.minByOrNull { abs(it - remembered) }
@@ -176,6 +178,10 @@ fun GridContinueWatchingSection(
                         ContinueWatchingCardStyle.CARD -> 124.dp
                     }
                 )
+            }
+            seriesCards?.append(this, items.size, focusRequesters) { index -> // TVFREAK
+                lastFocusedIndex.intValue = index
+                onItemFocused(index)
             }
         }
     }

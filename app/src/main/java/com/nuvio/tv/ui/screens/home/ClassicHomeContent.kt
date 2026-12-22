@@ -272,13 +272,23 @@ fun ClassicHomeContent(
             focusState.verticalScrollIndex == 0 &&
             focusState.verticalScrollOffset == 0
     }
-    val visibleHomeRows = remember(uiState.homeRows, uiState.catalogRows) {
-        if (uiState.homeRows.isNotEmpty()) {
-            uiState.homeRows
-        } else {
-            uiState.catalogRows.filter { it.items.isNotEmpty() }.map { HomeRow.Catalog(it) }
-        }
+    val shelves = remember(uiState.homeRows, uiState.catalogRows, uiState.continueWatchingItems,
+        uiState.continueWatchingEnabled, uiState.gridItems) {
+        com.nuvio.tv.ui.screens.home.tvfreak.tvfreakShelves( // TVFREAK
+            uiState.homeRows, uiState.catalogRows,
+            if (uiState.continueWatchingEnabled) uiState.continueWatchingItems else emptyList(),
+            uiState.gridItems
+        )
     }
+    val seriesCards = shelves.extraShows?.let {
+        com.nuvio.tv.ui.screens.home.tvfreak.TvfreakSeriesCards( // TVFREAK
+            it, posterCardStyle, uiState.homeImdbRatingsVisibility.showRatings,
+            onNavigateToDetail, onCatalogItemLongPress, onNavigateToCatalogSeeAll
+        )
+    }
+    val hasContinueWatching = uiState.continueWatchingEnabled &&
+        (uiState.continueWatchingItems.isNotEmpty() || seriesCards != null)
+    val visibleHomeRows = shelves.rows
     val visibleRowKeys = remember(visibleHomeRows) {
         visibleHomeRows.mapTo(mutableSetOf()) { row ->
             when (row) {
@@ -444,7 +454,7 @@ fun ClassicHomeContent(
             val rows = latestVisibleHomeRows.value
             // Offset for hero + CW sections that precede homeRows in LazyColumn
             val heroOffset = if (uiState.heroSectionEnabled && uiState.heroItems.isNotEmpty()) 1 else 0
-            val cwOffset = if (uiState.continueWatchingEnabled && uiState.continueWatchingItems.isNotEmpty()) 1 else 0
+            val cwOffset = if (hasContinueWatching) 1 else 0
             val rowsOffset = heroOffset + cwOffset
             for (idx in firstVisible.coerceAtLeast(0)..(lastVisible + prefetchAhead)) {
                 val rowIdx = idx - rowsOffset
@@ -624,7 +634,7 @@ fun ClassicHomeContent(
             }
         }
 
-        if (uiState.continueWatchingEnabled && uiState.continueWatchingItems.isNotEmpty()) {
+        if (hasContinueWatching) {
             item(key = "continue_watching", contentType = "continue_watching") {
                 LaunchedEffect(cwPendingScrollToStart.intValue) {
                     if (cwPendingScrollToStart.intValue > 0) {
@@ -634,6 +644,7 @@ fun ClassicHomeContent(
                     }
                 }
                 ContinueWatchingSection(
+                    seriesCards = seriesCards, // TVFREAK
                     items = remember(
                         uiState.continueWatchingItems,
                         uiState.customPosterUrlPattern,
@@ -694,6 +705,8 @@ fun ClassicHomeContent(
                         if (uiState.classicFocusGradientEnabled) {
                             focusedArtwork = uiState.continueWatchingItems.getOrNull(itemIndex)
                                 ?.toClassicFocusArtwork(uiState.focusedPosterBackdropExpandEnabled)
+                                ?: shelves.extraShows?.items?.getOrNull(itemIndex - uiState.continueWatchingItems.size)
+                                    ?.toClassicFocusArtwork(uiState.focusedPosterBackdropExpandEnabled)
                         }
                     },
                     blurUnwatchedEpisodes = uiState.blurUnwatchedEpisodes,
@@ -833,7 +846,7 @@ fun ClassicHomeContent(
                     val shouldInitialFocusFirstCatalogRow =
                         shouldRequestInitialFocus &&
                             !heroVisible &&
-                            (!uiState.continueWatchingEnabled || uiState.continueWatchingItems.isEmpty()) &&
+                            !hasContinueWatching &&
                             index == 0
                     val focusedItemIndex = when {
                         shouldRestoreFocus -> focusState.focusedItemIndex

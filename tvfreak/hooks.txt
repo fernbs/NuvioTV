@@ -18,7 +18,7 @@
 2 ui/screens/home/HomeScreen.kt
 4 ui/screens/home/ModernHomeContent.kt
 1 ui/screens/home/ModernHomeRowsList.kt
-3 MainActivity.kt
+4 MainActivity.kt
 2 ModernSidebarBlurPanel.kt
 2 ui/components/ContentCard.kt
 2 ui/components/GridContentCard.kt
@@ -37,3 +37,7 @@
 1 ui/screens/search/DiscoverScreen.kt
 1 ui/screens/tmdb/TmdbEntityBrowseScreen.kt
 1 data/repository/TraktLibraryService.kt
+3 ui/components/ContinueWatchingSection.kt
+3 ui/components/GridContinueWatchingSection.kt
+3 ui/screens/home/ClassicHomeContent.kt
+3 ui/screens/home/GridHomeContent.kt
