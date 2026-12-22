@@ -58,6 +58,8 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.nuvio.tv.R
+import com.nuvio.tv.ui.screens.home.tvfreak.TVFREAK_ADDON
+import com.nuvio.tv.ui.screens.home.tvfreak.discovery
 import androidx.tv.material3.Border
 import androidx.tv.material3.ExperimentalTvMaterial3Api
 import androidx.tv.material3.MaterialTheme
@@ -191,13 +193,14 @@ fun GridHomeContent(
 
     // Offset for section indices: pre-items + continue watching item (if present)
     val savedTitle = stringResource(R.string.library_watchlist)
-    val picksTitle = stringResource(R.string.tvfreak_picks)
-    val shelves = remember(savedTitle, picksTitle, uiState.homeRows, uiState.catalogRows, uiState.continueWatchingItems,
+    val pickSeries = stringResource(R.string.tvfreak_picks_series)
+    val pickMovies = stringResource(R.string.tvfreak_picks_movies)
+    val shelves = remember(savedTitle, pickSeries, pickMovies, uiState.homeRows, uiState.catalogRows, uiState.continueWatchingItems,
         uiState.continueWatchingEnabled, uiState.gridItems) {
         com.nuvio.tv.ui.screens.home.tvfreak.tvfreakShelves( // TVFREAK
             uiState.homeRows, uiState.catalogRows,
             if (uiState.continueWatchingEnabled) uiState.continueWatchingItems else emptyList(),
-            uiState.gridItems, savedTitle, picksTitle
+            uiState.gridItems, savedTitle, pickSeries, pickMovies
         )
     }
     val seriesCards = shelves.extras.takeIf { it.isNotEmpty() }?.let {
@@ -749,7 +752,8 @@ fun GridHomeContent(
                             "series" -> strTypeSeries
                             else -> gridItem.type.replaceFirstChar { it.uppercase() }
                         }
-                        val displayName = if (uiState.catalogTypeSuffixEnabled && typeLabel.isNotBlank()) {
+                        val displayName = if (uiState.catalogTypeSuffixEnabled && typeLabel.isNotBlank() &&
+                            !(gridItem.addonId == TVFREAK_ADDON && gridItem.catalogId in discovery)) {
                             "${gridItem.catalogName.replaceFirstChar { it.uppercase() }} - $typeLabel"
                         } else {
                             gridItem.catalogName.replaceFirstChar { it.uppercase() }

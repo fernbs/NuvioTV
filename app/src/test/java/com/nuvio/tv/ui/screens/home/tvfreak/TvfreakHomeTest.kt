@@ -232,7 +232,7 @@ class TvfreakHomeTest {
         }
     }
 
-    @Test fun oneHomeCombinesTheThreeQueuesAndRetainsFilmsAndSeriesWithMatchingIds() {
+    @Test fun homeSplitsSeriesAndMoviePicksEvenWithMatchingIds() {
         val series = buildCatalogItem(title, queue, false, 0)
         val movie = title.copy(type = ContentType.MOVIE, rawType = "movie", name = "Film")
         val film = buildCatalogItem(movie, queue.copy(catalogId = "tvf_movies_pending"), false, 0)
@@ -243,25 +243,35 @@ class TvfreakHomeTest {
         val recommendations = saved.copy(key = "r", catalogId = "tvf_recs_series")
         val pausedFilms = films.copy(key = "p", catalogId = "tvf_movies_watching")
         val own = saved.copy(key = "personal", catalogId = "tvf_list_12")
-        val rows = listOf(recommendations, own, saved, pausedFilms, films)
-        val groups = tvfreakHomeGroups(rows, "Seguir viendo", "Por empezar", "Para ti")
+        val moviePicks = films.copy(key = "moviePicks", catalogId = "tvf_recs_movies")
+        val rows = listOf(moviePicks, recommendations, own, saved, pausedFilms, films)
+        val groups = tvfreakHomeGroups(rows, "Seguir viendo", "Por empezar", "Para ti · Series", "Para ti · Cine")
         assertEquals(setOf(TvfreakSection.NOW, TvfreakSection.LISTS), groups.keys)
         val home = groups.getValue(TvfreakSection.NOW)
-        assertEquals(listOf("Seguir viendo", "Por empezar", "Para ti"), home.map { it.title })
+        assertEquals(listOf("Seguir viendo", "Por empezar", "Para ti · Series", "Para ti · Cine"), home.map { it.title })
+        assertEquals(listOf(series), home[2].items.list)
+        assertEquals(listOf(film), home[3].items.list)
+        assertEquals("tvf_recs_series", home[2].catalogId)
+        assertEquals("tvf_recs_movies", home[3].catalogId)
+        assertEquals(4, home.map { it.key }.distinct().size)
         assertEquals(listOf(series, film), home[1].items.list)
         assertEquals("tvf_movies_pending", home[1].catalogId)
         assertEquals(listOf(own), groups[TvfreakSection.LISTS])
-        val noProgress = tvfreakHomeGroups(listOf(recommendations, saved), "Now", "Saved", "Picks")
-        assertEquals(listOf("Saved", "Picks"), noProgress.getValue(TvfreakSection.NOW).map { it.title })
-        val onlyPicks = tvfreakHomeGroups(listOf(recommendations), "Now", "Saved", "Picks")
-        assertEquals("Picks", onlyPicks.getValue(TvfreakSection.NOW).single().title)
+        val noProgress = tvfreakHomeGroups(listOf(recommendations, saved), "Now", "Saved", "Series", "Movies")
+        assertEquals(listOf("Saved", "Series"), noProgress.getValue(TvfreakSection.NOW).map { it.title })
+        val onlyPicks = tvfreakHomeGroups(listOf(recommendations), "Now", "Saved", "Series", "Movies")
+        assertEquals("Series", onlyPicks.getValue(TvfreakSection.NOW).single().title)
+        val onlyFilms = tvfreakHomeGroups(listOf(recommendations.copy(items = StableList()), moviePicks),
+            "Now", "Saved", "Series", "Movies")
+        assertEquals("Movies", onlyFilms.getValue(TvfreakSection.NOW).single().title)
     }
 
     @Test fun classicAndGridShowSavedBeforePicksEvenWhenTheCatalogOrderDiffers() {
         val recs = queue.copy(catalogId = "tvf_recs_series")
-        val grid = listOf(recs, queue).map { GridItem.SectionDivider(it.catalogName, it.catalogId, "", it.addonId, it.apiType) }
-        val ordered = tvfreakShelves(emptyList(), listOf(recs, queue), emptyList(), grid, "Saved", "Picks")
-        assertEquals(listOf("Saved", "Picks"), ordered.rows.map { (it as HomeRow.Catalog).row.catalogName })
-        assertEquals(listOf("Saved", "Picks"), ordered.grid.map { (it as GridItem.SectionDivider).catalogName })
+        val cards = listOf(queue.copy(catalogId = "tvf_recs_movies", rawType = "movie"), recs, queue)
+        val grid = cards.map { GridItem.SectionDivider(it.catalogName, it.catalogId, "", it.addonId, it.apiType) }
+        val ordered = tvfreakShelves(emptyList(), cards, emptyList(), grid, "Saved", "Series", "Movies")
+        assertEquals(listOf("Saved", "Series", "Movies"), ordered.rows.map { (it as HomeRow.Catalog).row.catalogName })
+        assertEquals(listOf("Saved", "Series", "Movies"), ordered.grid.map { (it as GridItem.SectionDivider).catalogName })
     }
 }
