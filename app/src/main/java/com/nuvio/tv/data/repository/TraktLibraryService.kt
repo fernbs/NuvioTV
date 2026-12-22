@@ -297,6 +297,8 @@ class TraktLibraryService @Inject constructor(
         }
     }
 
+    internal suspend fun refreshFromTvfreak(): Boolean = refresh(force = true) // TVFREAK
+
     suspend fun refreshNow() {
         refresh(force = true)
     }

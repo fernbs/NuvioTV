@@ -10,6 +10,8 @@ import com.nuvio.tv.domain.model.Video
 import com.nuvio.tv.ui.screens.home.ContinueWatchingItem
 import com.nuvio.tv.ui.screens.home.HeroCarouselRow
 import com.nuvio.tv.ui.screens.home.HomeRow
+import com.nuvio.tv.ui.screens.home.ModernPayload
+import com.nuvio.tv.ui.screens.home.buildCatalogItem
 import com.nuvio.tv.ui.util.StableList
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -121,5 +123,72 @@ class TvfreakHomeTest {
         assertEquals("41%", preview.secondaryHighlightText)
         assertEquals("49m", preview.runtimeText)
         assertEquals("Episode", preview.description)
+    }
+
+    @Test fun revisionsRefreshOnlyChangedLibraryRows() {
+        val old = TvfreakRevision("s1", "m1", "l1", "w1")
+        val film = old.copy(films = "m2", queue = "w2")
+        assertTrue(film.affects("tvf_movies_pending", old))
+        assertTrue(!film.affects("tvf_series_pending", old))
+        assertTrue(!film.affects("tvf_recs_movies", old))
+        assertTrue(!film.affects("tvf_list_3", old))
+        assertTrue(old.copy(series = "s2").affects("tvf_series_pending", old))
+        assertTrue(old.copy(lists = "l2").affects("tvf_list_3", old))
+        assertTrue(old.copy(queue = "w2").affects("tvf_watching", old))
+        assertTrue(!old.affects("tvf_movies_pending", old))
+        assertTrue(old.affects("tvf_series_pending", null))
+    }
+
+    @Test fun malformedResponsesNeverCountAsLibraryChanges() {
+        val hash = "ab".repeat(12)
+        val version = List(4) { hash }.joinToString(".")
+        assertEquals(TvfreakRevision(hash, hash, hash, hash), TvfreakRevision.parse(version))
+        assertEquals(null, TvfreakRevision.parse("<html>error</html>"))
+        assertEquals(null, TvfreakRevision.parse(version.dropLast(1)))
+    }
+
+    @Test fun firstSaveAndLastRemovalAreBothAuthoritative() {
+        val empty = queue.copy(items = emptyList())
+        assertEquals(queue, tvfreakUpdatedRow(empty, queue))
+        assertEquals(empty, tvfreakUpdatedRow(queue, empty))
+        val pair = queue.copy(items = listOf(title, title.copy(id = "tt222")))
+        assertEquals(queue, tvfreakUpdatedRow(pair, queue))
+        assertEquals(pair, tvfreakUpdatedRow(queue, pair))
+    }
+
+    @Test fun newTitleKeepsLoadedPagesAndAdvancesSkipWithoutDuplicates() {
+        val old = queue.copy(items = (1..150).map { title.copy(id = "tt" + it) }, nextSkip = 150)
+        val added = title.copy(id = "tt0")
+        val fresh = queue.copy(items = listOf(added) + old.items.take(99), nextSkip = 100)
+        val updated = tvfreakUpdatedRow(old, fresh)
+        assertEquals(listOf(added) + old.items, updated.items)
+        assertEquals(151, updated.nextSkip)
+        assertEquals(updated, tvfreakUpdatedRow(updated, fresh))
+    }
+
+    @Test fun onlyOneContinueWatchingRowKeepsBothPlayableAndCatalogOnlyShows() {
+        val other = title.copy(id = "tt222", imdbId = "tt222", name = "30 Rock")
+        val watching = queue.copy(catalogId = "tvf_watching", items = listOf(title, other))
+        val filtered = tvfreakHomeRows(listOf(HomeRow.Catalog(watching)), listOf(paused))
+        assertEquals(listOf(other), (filtered.single() as HomeRow.Catalog).row.items)
+        val card = buildCatalogItem(other, watching, false, 0)
+        val resume = buildCatalogItem(title, watching, false, 0).copy(payload = ModernPayload.ContinueWatching(paused))
+        val native = HeroCarouselRow("continue_watching", "Continue", -1, StableList(listOf(resume)))
+        val extra = HeroCarouselRow("shows", "Series en curso - Series", 2, StableList(listOf(card)),
+            "tvf_watching", TVFREAK_ADDON, "series", supportsSkip = true, hasMore = true)
+        val saved = HeroCarouselRow("saved", "Watchlist", 0, StableList(), "tvf_series_pending", TVFREAK_ADDON)
+        val result = tvfreakViewingRows(listOf(native, saved, extra), "Seguir viendo")
+        assertEquals(listOf("Seguir viendo", "Watchlist"), result.map { it.title })
+        assertEquals(listOf(resume, card), result.first().items.list)
+        assertTrue(result.first().supportsSkip && result.first().hasMore)
+        assertEquals("Seguir viendo", tvfreakViewingRows(listOf(extra), "Seguir viendo").single().title)
+        val external = extra.copy(addonId = "other")
+        assertEquals(listOf(native, external), tvfreakViewingRows(listOf(native, external), "Seguir viendo"))
+    }
+
+    @Test fun seriesMovingIntoWatchingCannotRemainInPendingDuringRefresh() {
+        val saved = HomeRow.Catalog(queue)
+        val started = HomeRow.Catalog(queue.copy(catalogId = "tvf_watching"))
+        assertEquals(listOf(started), tvfreakHomeRows(listOf(saved, started), emptyList()))
     }
 }

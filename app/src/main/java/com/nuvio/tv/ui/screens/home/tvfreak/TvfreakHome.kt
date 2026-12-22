@@ -47,7 +47,10 @@ internal fun TvfreakHome(
     saved: HomeScreenFocusState,
     content: @Composable (ModernHomePresentationState, HomeScreenFocusState, FocusRequester, @Composable () -> Unit) -> Unit
 ) {
-    val groups = remember(source.rows) { source.rows.groupBy { it.tvfreakSection() } }
+    val watching = stringResource(R.string.continue_watching)
+    val groups = remember(source.rows, watching) {
+        tvfreakViewingRows(source.rows, watching).groupBy { it.tvfreakSection() }
+    }
     val sections = remember(groups.keys) { TvfreakSection.entries.filter { it in groups } }
     var selected by rememberSaveable { mutableStateOf<TvfreakSection?>(null) }
     val section = selected?.takeIf { it in groups } ?: sections.firstOrNull()

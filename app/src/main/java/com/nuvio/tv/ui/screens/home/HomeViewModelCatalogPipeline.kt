@@ -297,11 +297,12 @@ internal suspend fun HomeViewModel.loadAllCatalogsPipeline(
             _uiState.first { it.layoutPreferencesReady }
         }
         val isGridLayout = _uiState.value.homeLayout == HomeLayout.GRID
-        // TVFREAK: include the two discovery requests on reload even when a previous row is cached.
+        // TVFREAK: load saved and in-progress series even when their shelves start empty.
         val deferred = if (isGridLayout) emptyList() else catalogsToLoad.drop(eagerCatalogLoadCount)
         val (picks, lazyHomeCatalogs) = deferred.partition { (addon, catalog) ->
             addon.id == com.nuvio.tv.ui.screens.home.tvfreak.TVFREAK_ADDON &&
-                catalog.id in com.nuvio.tv.ui.screens.home.tvfreak.discovery
+                (catalog.id in com.nuvio.tv.ui.screens.home.tvfreak.discovery ||
+                    catalog.id == "tvf_series_pending" || catalog.id == "tvf_movies_pending" || catalog.id == "tvf_watching")
         }
         val eagerHomeCatalogs = if (isGridLayout) catalogsToLoad else catalogsToLoad.take(eagerCatalogLoadCount) + picks
 

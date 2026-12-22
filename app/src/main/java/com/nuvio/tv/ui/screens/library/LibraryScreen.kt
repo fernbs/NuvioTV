@@ -152,6 +152,9 @@ fun LibraryScreen(
     val hasServers = servers.enabledConnections.isNotEmpty()
     val viewModes = LibraryViewMode.entries.filter { it != LibraryViewMode.Servers || hasServers }
     val viewMode = selectedViewMode.takeIf { it in viewModes } ?: LibraryViewMode.Saved
+    if (viewMode == LibraryViewMode.Saved && uiState.sourceMode == LibrarySourceMode.TRAKT && uiState.isTrackingAuthenticated) {
+        com.nuvio.tv.ui.screens.home.tvfreak.TvfreakLive() // TVFREAK
+    }
     var activeCloudItem by remember { mutableStateOf<CloudLibraryItem?>(null) }
     var pendingCloudPlayback by remember { mutableStateOf<CloudLibraryPlaybackInfo?>(null) }
     var showCloudPlayerChoice by remember { mutableStateOf(false) }

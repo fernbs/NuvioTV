@@ -1,8 +1,6 @@
 package com.nuvio.tv.ui.screens.home.tvfreak
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -28,7 +26,7 @@ import androidx.compose.ui.unit.LayoutDirection
 import com.nuvio.tv.domain.model.AppTheme
 import com.nuvio.tv.ui.theme.NuvioTheme
 
-// Same 10 x 11 grid and rounded tile as TVFreakIcon on the phone.
+// Draw only the 10 x 11 skull. The surrounding surface and cutouts stay transparent.
 private val skull = listOf(
     "..######..",
     ".########.",
@@ -69,7 +67,7 @@ internal fun TvfreakWordmark(
         }
         CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Spacer(Modifier.size(tile).background(Color(0xFF0D0D0D), RoundedCornerShape(22))
+                Spacer(Modifier.size(tile)
                     .drawWithCache {
                         val unit = size.width / 100f
                         val path = Path()
