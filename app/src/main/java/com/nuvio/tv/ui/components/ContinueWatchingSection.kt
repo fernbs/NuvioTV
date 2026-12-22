@@ -149,9 +149,11 @@ fun ContinueWatchingSection(
     imageHeight: Dp = 162.dp,
     cardStyle: ContinueWatchingCardStyle = ContinueWatchingCardStyle.CARD,
     cornerRadius: Dp = NuvioTheme.radii.md,
-    posterTitleOverride: TextStyle? = null
+    posterTitleOverride: TextStyle? = null,
+    seriesCards: com.nuvio.tv.ui.screens.home.tvfreak.TvfreakSeriesCards? = null // TVFREAK
 ) {
-    if (items.isEmpty()) return
+    val cardCount = items.size + (seriesCards?.count ?: 0) // TVFREAK
+    if (cardCount == 0) return
 
     var lastFocusedIndex by lastFocusedIndexState
     var lastRequestedFocusIndex by remember { mutableIntStateOf(-1) }
@@ -160,7 +162,7 @@ fun ContinueWatchingSection(
 
     // Restore focus to specific item if requested
     LaunchedEffect(focusedItemIndex) {
-        if (focusedItemIndex >= 0 && focusedItemIndex < items.size) {
+        if (focusedItemIndex >= 0 && focusedItemIndex < cardCount) {
             if (lastRequestedFocusIndex == focusedItemIndex) return@LaunchedEffect
             var focused = false
             for (attempt in 0 until 3) {
@@ -234,7 +236,7 @@ fun ContinueWatchingSection(
                 .focusRestorer {
                     val visibleIndices = listState.layoutInfo.visibleItemsInfo
                         .map { it.index }
-                        .filter { it in items.indices }
+                        .filter { it in 0 until cardCount }
                     val idx = lastFocusedIndex.takeIf { it in visibleIndices }
                         ?: visibleIndices.firstOrNull()
                     idx?.let { focusRequesters[it] }
@@ -284,6 +286,10 @@ fun ContinueWatchingSection(
                         )
                         .then(focusModifier)
                 )
+            }
+            seriesCards?.append(this, items.size, focusRequesters) { index -> // TVFREAK
+                lastFocusedIndex = index
+                onItemFocused(index)
             }
         }
         } // CompositionLocalProvider

@@ -10,6 +10,8 @@ import com.nuvio.tv.domain.model.Video
 import com.nuvio.tv.ui.screens.home.ContinueWatchingItem
 import com.nuvio.tv.ui.screens.home.HeroCarouselRow
 import com.nuvio.tv.ui.screens.home.HomeRow
+import com.nuvio.tv.ui.screens.home.GridItem
+import com.nuvio.tv.updater.UpdateUiState
 import com.nuvio.tv.ui.screens.home.ModernPayload
 import com.nuvio.tv.ui.screens.home.buildCatalogItem
 import com.nuvio.tv.ui.util.StableList
@@ -177,7 +179,7 @@ class TvfreakHomeTest {
         val extra = HeroCarouselRow("shows", "Series en curso - Series", 2, StableList(listOf(card)),
             "tvf_watching", TVFREAK_ADDON, "series", supportsSkip = true, hasMore = true)
         val saved = HeroCarouselRow("saved", "Watchlist", 0, StableList(), "tvf_series_pending", TVFREAK_ADDON)
-        val result = tvfreakViewingRows(listOf(native, saved, extra), "Seguir viendo")
+        val result = tvfreakViewingRows(listOf(native, saved, extra, extra.copy(key = "cached")), "Seguir viendo")
         assertEquals(listOf("Seguir viendo", "Watchlist"), result.map { it.title })
         assertEquals(listOf(resume, card), result.first().items.list)
         assertTrue(result.first().supportsSkip && result.first().hasMore)
@@ -190,5 +192,76 @@ class TvfreakHomeTest {
         val saved = HomeRow.Catalog(queue)
         val started = HomeRow.Catalog(queue.copy(catalogId = "tvf_watching"))
         assertEquals(listOf(started), tvfreakHomeRows(listOf(saved, started), emptyList()))
+    }
+
+    @Test fun classicAndGridMoveOnlyUnrepresentedSeriesAndDropTheOldHeading() {
+        val other = title.copy(id = "tt222", imdbId = "tt222", name = "30 Rock")
+        val fresh = title.copy(id = "tt333", imdbId = "tt333")
+        val watching = queue.copy(catalogId = "tvf_watching", catalogName = "Series en curso", items = listOf(title, other))
+        val pending = queue.copy(items = listOf(other, fresh))
+        val outside = watching.copy(addonId = "elsewhere")
+        val header = GridItem.SectionDivider(watching.catalogName, watching.catalogId, "", TVFREAK_ADDON, "series")
+        val grid = listOf(
+            header, GridItem.Content(other, "", watching.catalogId, watching.catalogName, TVFREAK_ADDON),
+            GridItem.SeeAll(watching.catalogId, TVFREAK_ADDON, "", "series"),
+            GridItem.Content(other, "", pending.catalogId, "Saved", TVFREAK_ADDON),
+            GridItem.Content(fresh, "", pending.catalogId, "Saved", TVFREAK_ADDON),
+            header.copy(addonId = "elsewhere")
+        )
+        val catalogs = listOf(watching, pending, outside)
+        val shelves = tvfreakShelves(catalogs.map { HomeRow.Catalog(it) }, catalogs, listOf(paused), grid)
+        assertEquals(listOf(other), shelves.extras.single().items)
+        assertEquals(listOf(HomeRow.Catalog(pending.copy(items = listOf(fresh))), HomeRow.Catalog(outside)), shelves.rows)
+        assertEquals(grid.takeLast(2), shelves.grid)
+        assertEquals(shelves, tvfreakShelves(emptyList(), catalogs, listOf(paused), grid))
+        val only = tvfreakShelves(emptyList(), listOf(watching), emptyList())
+        assertTrue(only.rows.isEmpty())
+        assertEquals(watching.items, only.extras.single().items)
+        val allNative = tvfreakShelves(emptyList(), listOf(watching.copy(items = listOf(title))), listOf(paused))
+        assertTrue(allNative.rows.isEmpty() && allNative.extras.isEmpty())
+    }
+
+    @Test fun warmResumeChecksForAnApkWithoutInterruptingTheUser() {
+        val state = UpdateUiState(autoInstallSupported = false)
+        assertTrue(canCheckRelease(state, RESUME_COOLDOWN_MS))
+        assertTrue(!canCheckRelease(state, RESUME_COOLDOWN_MS - 1))
+        for (blocked in listOf(state.copy(isChecking = true), state.copy(isDownloading = true),
+            state.copy(showBanner = true), state.copy(updateBannerEnabled = false),
+            state.copy(showUnknownSourcesDialog = true), state.copy(feedbackMessage = "Busy"))) {
+            assertTrue(!canCheckRelease(blocked, UPDATE_RECHECK_MS))
+        }
+    }
+
+    @Test fun oneHomeCombinesTheThreeQueuesAndRetainsFilmsAndSeriesWithMatchingIds() {
+        val series = buildCatalogItem(title, queue, false, 0)
+        val movie = title.copy(type = ContentType.MOVIE, rawType = "movie", name = "Film")
+        val film = buildCatalogItem(movie, queue.copy(catalogId = "tvf_movies_pending"), false, 0)
+        val saved = HeroCarouselRow("s", "Saved", 2, StableList(listOf(series)),
+            "tvf_series_pending", TVFREAK_ADDON, "series", supportsSkip = true)
+        val films = saved.copy(key = "f", items = StableList(listOf(film)), catalogId = "tvf_movies_pending",
+            apiType = "movie", hasMore = true)
+        val recommendations = saved.copy(key = "r", catalogId = "tvf_recs_series")
+        val pausedFilms = films.copy(key = "p", catalogId = "tvf_movies_watching")
+        val own = saved.copy(key = "personal", catalogId = "tvf_list_12")
+        val rows = listOf(recommendations, own, saved, pausedFilms, films)
+        val groups = tvfreakHomeGroups(rows, "Seguir viendo", "Por empezar", "Para ti")
+        assertEquals(setOf(TvfreakSection.NOW, TvfreakSection.LISTS), groups.keys)
+        val home = groups.getValue(TvfreakSection.NOW)
+        assertEquals(listOf("Seguir viendo", "Por empezar", "Para ti"), home.map { it.title })
+        assertEquals(listOf(series, film), home[1].items.list)
+        assertEquals("tvf_movies_pending", home[1].catalogId)
+        assertEquals(listOf(own), groups[TvfreakSection.LISTS])
+        val noProgress = tvfreakHomeGroups(listOf(recommendations, saved), "Now", "Saved", "Picks")
+        assertEquals(listOf("Saved", "Picks"), noProgress.getValue(TvfreakSection.NOW).map { it.title })
+        val onlyPicks = tvfreakHomeGroups(listOf(recommendations), "Now", "Saved", "Picks")
+        assertEquals("Picks", onlyPicks.getValue(TvfreakSection.NOW).single().title)
+    }
+
+    @Test fun classicAndGridShowSavedBeforePicksEvenWhenTheCatalogOrderDiffers() {
+        val recs = queue.copy(catalogId = "tvf_recs_series")
+        val grid = listOf(recs, queue).map { GridItem.SectionDivider(it.catalogName, it.catalogId, "", it.addonId, it.apiType) }
+        val ordered = tvfreakShelves(emptyList(), listOf(recs, queue), emptyList(), grid, "Saved", "Picks")
+        assertEquals(listOf("Saved", "Picks"), ordered.rows.map { (it as HomeRow.Catalog).row.catalogName })
+        assertEquals(listOf("Saved", "Picks"), ordered.grid.map { (it as GridItem.SectionDivider).catalogName })
     }
 }

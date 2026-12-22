@@ -1160,6 +1160,7 @@ open class MainActivity : ComponentActivity() {
 
                     val updateViewModel: UpdateViewModel = hiltViewModel(this@MainActivity)
                     val updateState by updateViewModel.uiState.collectAsState()
+                    com.nuvio.tv.ui.screens.home.tvfreak.TvfreakUpdateChecks(updateViewModel, currentRoute?.startsWith("player/") == true) // TVFREAK
                     val updateBannerState = updateState.copy(
                         showBanner = updateState.showBanner && currentRoute?.startsWith("player/") != true
                     )

@@ -616,7 +616,8 @@ internal fun ModernRowSection(
             LaunchedEffect(
                 row.key,
                 rowListState,
-                canObserveLoadMore
+                canObserveLoadMore,
+                loadMoreCatalogId // TVFREAK
             ) {
                 snapshotFlow {
                     val layoutInfo = rowListState.layoutInfo
@@ -630,15 +631,16 @@ internal fun ModernRowSection(
                         val rowState = currentRowState.value
                         val isNearEnd = lastVisible >= total - 4
                         if (!isNearEnd) {
-                            loadMoreRequestedTotals.remove(rowState.key)
+                            loadMoreRequestedTotals.remove(rowState.key + ":" + loadMoreCatalogId)
                             return@collect
                         }
-                        val lastRequestedTotal = loadMoreRequestedTotals[rowState.key]
+                        val pageKey = rowState.key + ":" + loadMoreCatalogId
+                        val lastRequestedTotal = loadMoreRequestedTotals[pageKey]
                         if (rowState.hasMore &&
                             !rowState.isLoading &&
                             lastRequestedTotal != total
                         ) {
-                            loadMoreRequestedTotals[rowState.key] = total
+                            loadMoreRequestedTotals[pageKey] = total
                             onLoadMoreCatalog(
                                 loadMoreCatalogId,
                                 loadMoreAddonId,

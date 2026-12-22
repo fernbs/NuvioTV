@@ -48,19 +48,22 @@ internal fun TvfreakHome(
     content: @Composable (ModernHomePresentationState, HomeScreenFocusState, FocusRequester, @Composable () -> Unit) -> Unit
 ) {
     val watching = stringResource(R.string.continue_watching)
-    val groups = remember(source.rows, watching) {
-        tvfreakViewingRows(source.rows, watching).groupBy { it.tvfreakSection() }
+    val watchlist = stringResource(R.string.library_watchlist)
+    val forYou = stringResource(R.string.tvfreak_picks)
+    val groups = remember(source.rows, watching, watchlist, forYou) {
+        tvfreakHomeGroups(source.rows, watching, watchlist, forYou)
     }
     val sections = remember(groups.keys) { TvfreakSection.entries.filter { it in groups } }
     var selected by rememberSaveable { mutableStateOf<TvfreakSection?>(null) }
     val section = selected?.takeIf { it in groups } ?: sections.firstOrNull()
     val shown = remember(groups, section) {
-        val primary = section?.let { groups[it] }.orEmpty()
-        val rows = if (section == TvfreakSection.NOW) primary + groups[TvfreakSection.PICKS].orEmpty() else primary
+        val rows = section?.let { groups[it] }.orEmpty()
         ModernHomePresentationState(rows.asStable(), buildCarouselRowLookups(rows))
     }
     val owner = LocalLifecycleOwner.current
-    val picks = remember(groups) { groups[TvfreakSection.PICKS].orEmpty().mapNotNull { it.catalogId }.toSet() }
+    val picks = remember(source.rows) {
+        source.rows.filter { it.tvfreakSection() == TvfreakSection.PICKS }.mapNotNull { it.catalogId }.toSet()
+    }
     LaunchedEffect(viewModel, owner, picks) {
         if (picks.isEmpty()) return@LaunchedEffect
         viewModel.refreshTvfreakPicks(picks, refresh = false)
@@ -98,7 +101,7 @@ internal fun TvfreakHome(
             changed.forEach { (key, value) -> prefs.putString(key, value) }
             prefs.apply()
             filters = changed
-            selected = TvfreakSection.PICKS
+            selected = TvfreakSection.NOW
             // Start a new native load generation so stale replies cannot undo the filters.
             viewModel.onEvent(HomeEvent.OnRetry)
         }
@@ -106,7 +109,7 @@ internal fun TvfreakHome(
 }
 
 private fun TvfreakSection.label() = when (this) {
-    TvfreakSection.NOW -> R.string.continue_watching
+    TvfreakSection.NOW -> R.string.nav_home
     TvfreakSection.SAVED -> R.string.library_watchlist
     TvfreakSection.PICKS -> R.string.tvfreak_picks
     TvfreakSection.NEXT -> R.string.tvfreak_next
@@ -115,7 +118,7 @@ private fun TvfreakSection.label() = when (this) {
 }
 
 private fun TvfreakSection.symbol() = when (this) {
-    TvfreakSection.NOW -> Icons.Default.PlayArrow
+    TvfreakSection.NOW -> Icons.Default.Home
     TvfreakSection.SAVED -> Icons.Default.BookmarkBorder
     TvfreakSection.PICKS -> Icons.Default.AutoAwesome
     TvfreakSection.NEXT -> Icons.Default.CalendarToday
