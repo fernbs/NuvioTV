@@ -96,6 +96,8 @@
     <string name="trakt_library_error_fetch_watchlist_movies">No se pudieron cargar las películas por empezar</string>
     <string name="trakt_library_error_fetch_watchlist_shows">No se pudieron cargar las series por empezar</string>
     <string name="tvfreak_picks">Para ti</string>
+    <string name="tvfreak_picks_series">Para ti · Series</string>
+    <string name="tvfreak_picks_movies">Para ti · Cine</string>
     <string name="tvfreak_next">Próximamente</string>
     <string name="tvfreak_lists">Mis listas</string>
     <string name="tvfreak_explore">Explorar</string>

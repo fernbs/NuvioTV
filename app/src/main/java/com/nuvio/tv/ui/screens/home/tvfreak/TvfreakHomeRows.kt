@@ -94,13 +94,18 @@ internal fun tvfreakViewingRows(rows: List<HeroCarouselRow>, title: String): Lis
 }
 
 internal fun tvfreakHomeGroups(
-    rows: List<HeroCarouselRow>, watching: String, saved: String, picks: String
+    rows: List<HeroCarouselRow>, watching: String, saved: String,
+    pickSeries: String, pickMovies: String
 ): Map<TvfreakSection, List<HeroCarouselRow>> {
     val sources = tvfreakViewingRows(rows, watching).groupBy { it.tvfreakSection() }
     val home = buildList {
         addAll(sources[TvfreakSection.NOW].orEmpty())
         mergedRow(sources[TvfreakSection.SAVED].orEmpty(), "tvfreak_saved", saved)?.let { add(it) }
-        mergedRow(sources[TvfreakSection.PICKS].orEmpty(), "tvfreak_for_you", picks)?.let { add(it) }
+        val (series, movies) = sources[TvfreakSection.PICKS].orEmpty().partition {
+            it.catalogId == "tvf_recs_series" || it.catalogId == "tvf_similar_series"
+        }
+        mergedRow(series, "tvfreak_for_you_series", pickSeries)?.let { add(it) }
+        mergedRow(movies, "tvfreak_for_you_movies", pickMovies)?.let { add(it) }
     }
     val groups = sources - setOf(TvfreakSection.NOW, TvfreakSection.SAVED, TvfreakSection.PICKS)
     return if (home.isEmpty()) groups else groups + (TvfreakSection.NOW to home)
@@ -119,7 +124,8 @@ internal fun tvfreakShelves(
     continuing: List<ContinueWatchingItem>,
     grid: List<GridItem> = emptyList(),
     savedTitle: String? = null,
-    picksTitle: String? = null
+    pickSeries: String? = null,
+    pickMovies: String? = null
 ): TvfreakShelves {
     val source = home.ifEmpty { catalogs.filter { it.items.isNotEmpty() }.map { HomeRow.Catalog(it) } }
     val filtered = tvfreakHomeRows(source, continuing)
@@ -131,14 +137,16 @@ internal fun tvfreakShelves(
         }) }.filter { it.items.isNotEmpty() }
 
     fun priority(addon: String, catalog: String) = when {
-        addon != TVFREAK_ADDON -> 2
+        addon != TVFREAK_ADDON -> 3
         catalog in savedCatalogs -> 0
-        catalog in discovery -> 1
-        else -> 2
+        catalog == "tvf_recs_series" -> 1
+        catalog == "tvf_recs_movies" -> 2
+        else -> 3
     }
     fun title(addon: String, catalog: String): String? = when (priority(addon, catalog)) {
         0 -> savedTitle
-        1 -> picksTitle
+        1 -> pickSeries
+        2 -> pickMovies
         else -> null
     }
     val rows = filtered.mapNotNull { entry ->
@@ -150,7 +158,7 @@ internal fun tvfreakShelves(
             is HomeRow.PlaceholderCatalog -> entry.takeUnless { it.addonId == TVFREAK_ADDON && it.catalogId in watchingCatalogs }
             else -> entry
         }
-    }.sortedBy { if (it is HomeRow.Catalog) priority(it.row.addonId, it.row.catalogId) else 2 }
+    }.sortedBy { if (it is HomeRow.Catalog) priority(it.row.addonId, it.row.catalogId) else 3 }
 
     val pending = rows.filterIsInstance<HomeRow.Catalog>().map { it.row }
         .filter { it.addonId == TVFREAK_ADDON && it.catalogId in savedCatalogs }
@@ -174,7 +182,7 @@ internal fun tvfreakShelves(
             is GridItem.SectionDivider -> priority(it.addonId, it.catalogId)
             is GridItem.Content -> priority(it.addonId, it.catalogId)
             is GridItem.SeeAll -> priority(it.addonId, it.catalogId)
-            else -> 2
+            else -> 3
         }
     }
     return TvfreakShelves(rows, extras, visible)

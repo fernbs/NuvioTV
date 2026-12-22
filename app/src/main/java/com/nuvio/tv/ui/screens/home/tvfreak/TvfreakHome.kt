@@ -49,9 +49,10 @@ internal fun TvfreakHome(
 ) {
     val watching = stringResource(R.string.continue_watching)
     val watchlist = stringResource(R.string.library_watchlist)
-    val forYou = stringResource(R.string.tvfreak_picks)
-    val groups = remember(source.rows, watching, watchlist, forYou) {
-        tvfreakHomeGroups(source.rows, watching, watchlist, forYou)
+    val pickSeries = stringResource(R.string.tvfreak_picks_series)
+    val pickMovies = stringResource(R.string.tvfreak_picks_movies)
+    val groups = remember(source.rows, watching, watchlist, pickSeries, pickMovies) {
+        tvfreakHomeGroups(source.rows, watching, watchlist, pickSeries, pickMovies)
     }
     val sections = remember(groups.keys) { TvfreakSection.entries.filter { it in groups } }
     var selected by rememberSaveable { mutableStateOf<TvfreakSection?>(null) }

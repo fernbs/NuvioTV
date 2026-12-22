@@ -1,10 +1,21 @@
 <?xml version="1.0" encoding="utf-8"?>
-<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
 
     <!-- Lets the in-app updater install its own updates without a confirmation screen on Android 12+. -->
     <uses-permission android:name="android.permission.UPDATE_PACKAGES_WITHOUT_USER_ACTION" />
 
-    <application>
+    <application
+        android:banner="@mipmap/tvfreak_home_banner"
+        tools:replace="android:banner">
+        <!-- Only the TV launch entry uses the opaque artwork. Keep the shared
+             app icon, phone launcher variants and in-app artwork transparent. -->
+        <activity
+            android:name=".MainActivity"
+            android:banner="@mipmap/tvfreak_home_banner"
+            android:icon="@mipmap/tvfreak_home_icon"
+            tools:replace="android:banner,android:icon" />
+
         <service
             android:name=".updater.UpdateJobService"
             android:exported="false"

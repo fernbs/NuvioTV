@@ -40,7 +40,7 @@ const VARIANTS = {
   _copper: ['#ffbd6b', '#e0603a'],
   _graphite: ['#e3e6ec', '#6c7383'],
 }
-// La calavera y sus huecos son transparentes en todos los recursos de Android TV.
+// Los recursos compartidos conservan la transparencia. Solo Inicio de Google TV usa negro.
 
 // Rectángulos de la calavera y del texto en unidades de píxel
 function skullRects(ox, oy) {
@@ -156,9 +156,17 @@ const THEME_WORDMARKS = {
   _gold: ['#ffe08a', '#d49a2a'],
 }
 
-function png(svg, file) {
-  const image = new Resvg(svg).render()
-  if (path.basename(file) !== 'preview.png') {
+function png(svg, file, home = false) {
+  const image = new Resvg(svg, home ? { background: '#000000' } : {}).render()
+  if (home) {
+    const { width, height, pixels } = image
+    for (let i = 0; i < pixels.length; i += 4) {
+      if (pixels[i + 3] !== 255) throw new Error('Transparencia en Inicio de Google TV: ' + file)
+    }
+    for (const i of [0, width - 1, (height - 1) * width, height * width - 1]) {
+      if (pixels[4*i] || pixels[4*i+1] || pixels[4*i+2]) throw new Error('Fondo distinto de negro en ' + file)
+    }
+  } else if (path.basename(file) !== 'preview.png') {
     const { width, height, pixels } = image
     const alpha = (x, y) => pixels[(y * width + x) * 4 + 3]
     if (alpha(0, 0) || alpha(width - 1, height - 1)) throw new Error('Fondo opaco en ' + file)
@@ -182,6 +190,9 @@ for (const [suffix, colors] of Object.entries(VARIANTS)) {
   png(bannerSvg(320, 180, colors), path.join(OUT, `res/mipmap-xhdpi/banner${suffix}.png`))
 }
 const def = VARIANTS['']
+// El lanzador puede mostrar la tarjeta 16:9 o la alternativa cuadrada.
+png(bannerSvg(320, 180, def), path.join(OUT, 'res/mipmap-xhdpi/tvfreak_home_banner.png'), true)
+png(iconSvg(192, def), path.join(OUT, 'res/mipmap-xxxhdpi/tvfreak_home_icon.png'), true)
 png(bannerSvg(1920, 1080, def), path.join(OUT, 'res/drawable-nodpi/tv_banner.png'))
 png(bannerSvg(1280, 720, def), path.join(OUT, 'res/drawable/tv_banner.png'))
 png(iconSvg(1080, def), path.join(OUT, 'res/drawable/ic_launcher.png'))
