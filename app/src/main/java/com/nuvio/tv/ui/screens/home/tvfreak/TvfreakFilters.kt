@@ -10,6 +10,10 @@ import androidx.compose.ui.input.key.*
 import androidx.compose.ui.res.stringArrayResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.runtime.saveable.listSaver
+import androidx.compose.runtime.saveable.rememberSaveable
+import com.nuvio.tv.ui.screens.home.HeroCarouselRow
 import androidx.tv.material3.Button
 import androidx.tv.material3.ButtonDefaults
 import androidx.tv.material3.ExperimentalTvMaterial3Api
@@ -61,32 +65,106 @@ internal fun TvfreakFilterDialog(
                 val value = picker.values[(index + picker.values.size + direction) % picker.values.size]
                 draft = if (value.isEmpty()) draft - picker.param else draft + (picker.param to value)
             }
-            Button(
-                onClick = { step(1) },
-                colors = ButtonDefaults.colors(
-                    containerColor = NuvioTheme.colors.BackgroundCard,
-                    contentColor = NuvioTheme.colors.TextPrimary,
-                    focusedContainerColor = NuvioTheme.colors.Secondary,
-                    focusedContentColor = NuvioTheme.colors.OnSecondary
-                ),
-                modifier = Modifier.fillMaxWidth()
-                    .then(if (picker == Picker.GENRE) Modifier.focusRequester(first) else Modifier)
-                    .onPreviewKeyEvent {
-                        if (it.type != KeyEventType.KeyDown) false
-                        else when (it.key) {
-                            Key.DirectionLeft -> { step(-1); true }
-                            Key.DirectionRight -> { step(1); true }
-                            else -> false
-                        }
-                    }
-            ) {
-                Text(labels.first(), modifier = Modifier.weight(1f), maxLines = 1)
-                Text("‹   ${labels[index + 1]}   ›", maxLines = 1)
-            }
+            FilterChoice(labels.first(), labels[index + 1], if (picker == Picker.GENRE) first else null, ::step)
         }
         Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             Button(onClick = { applyFilters(draft) }) { Text(stringResource(R.string.tvfreak_apply)) }
             Button(onClick = { draft = emptyMap() }) { Text(stringResource(R.string.tvfreak_reset)) }
+        }
+        LaunchedEffect(Unit) { first.requestFocus() }
+    }
+}
+
+@Composable
+internal fun rememberListFilter(profile: Int) = rememberSaveable(
+    profile, stateSaver = listSaver<ListFilter, String>(
+        save = { listOf(it.catalog.orEmpty(), it.type.name, it.era.name, it.order.name) },
+        restore = {
+            ListFilter(it[0].ifEmpty { null }, ListType.valueOf(it[1]), ListEra.valueOf(it[2]), ListOrder.valueOf(it[3]))
+        }
+    )
+) { mutableStateOf(ListFilter()) }
+
+@OptIn(ExperimentalTvMaterial3Api::class)
+@Composable
+private fun FilterChoice(label: String, value: String, first: FocusRequester? = null, step: (Int) -> Unit) {
+    Button(
+        onClick = { step(1) },
+        colors = ButtonDefaults.colors(
+            containerColor = NuvioTheme.colors.BackgroundCard,
+            contentColor = NuvioTheme.colors.TextPrimary,
+            focusedContainerColor = NuvioTheme.colors.Secondary,
+            focusedContentColor = NuvioTheme.colors.OnSecondary
+        ),
+        modifier = Modifier.fillMaxWidth()
+            .then(if (first != null) Modifier.focusRequester(first) else Modifier)
+            .onPreviewKeyEvent {
+                if (it.type != KeyEventType.KeyDown) false
+                else when (it.key) {
+                    Key.DirectionLeft -> { step(-1); true }
+                    Key.DirectionRight -> { step(1); true }
+                    else -> false
+                }
+            }
+    ) {
+        Text(label, maxLines = 1)
+        Spacer(Modifier.weight(1f))
+        Text("‹   ", maxLines = 1)
+        Text(value, Modifier.widthIn(max = 242.dp), maxLines = 1, overflow = TextOverflow.Ellipsis)
+        Text("   ›", maxLines = 1)
+    }
+}
+
+@OptIn(ExperimentalTvMaterial3Api::class)
+@Composable
+internal fun TvfreakListDialog(
+    initial: ListFilter, home: Boolean, lists: List<HeroCarouselRow>,
+    dismiss: () -> Unit, apply: (ListFilter) -> Unit
+) {
+    var draft by remember { mutableStateOf(initial) }
+    val first = remember { FocusRequester() }
+    val names = listOf(stringResource(if (home) R.string.library_watchlist else R.string.tvfreak_all_lists)) +
+        lists.map { it.title }
+    val index = lists.indexOfFirst { it.catalogId == draft.catalog } + 1
+    val types = stringArrayResource(R.array.tvfreak_list_types)
+    val eras = stringArrayResource(R.array.tvfreak_eras)
+    val orders = stringArrayResource(R.array.tvfreak_list_order)
+    NuvioDialog(
+        title = stringResource(R.string.tvfreak_list_filters), onDismiss = dismiss,
+        contentSpacing = 10.dp, width = 460.dp
+    ) {
+        if (lists.isNotEmpty()) {
+            FilterChoice(stringResource(R.string.tvfreak_list), names[index], first) { step ->
+                val next = (index + step + names.size) % names.size
+                draft = draft.copy(catalog = lists.getOrNull(next - 1)?.catalogId, type = ListType.ALL)
+            }
+        }
+        if (index == 0) {
+            FilterChoice(types.first(), types[draft.type.ordinal + 1], if (lists.isEmpty()) first else null) { step ->
+                val values = ListType.entries
+                draft = draft.copy(type = values[(draft.type.ordinal + step + values.size) % values.size])
+            }
+        }
+        // Avoid downloading every archive in the account to sort "All lists".
+        if (home || index > 0) {
+            FilterChoice(eras.first(), eras[draft.era.ordinal + 1]) { step ->
+                val values = ListEra.entries
+                draft = draft.copy(era = values[(draft.era.ordinal + step + values.size) % values.size])
+            }
+            FilterChoice(orders.first(), orders[draft.order.ordinal + 1]) { step ->
+                val values = ListOrder.entries
+                draft = draft.copy(order = values[(draft.order.ordinal + step + values.size) % values.size])
+            }
+        }
+        Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            Button(onClick = {
+                apply(when {
+                    index > 0 -> draft
+                    home -> draft.copy(catalog = null)
+                    else -> ListFilter(type = draft.type)
+                })
+            }) { Text(stringResource(R.string.tvfreak_apply)) }
+            Button(onClick = { draft = ListFilter() }) { Text(stringResource(R.string.tvfreak_reset)) }
         }
         LaunchedEffect(Unit) { first.requestFocus() }
     }

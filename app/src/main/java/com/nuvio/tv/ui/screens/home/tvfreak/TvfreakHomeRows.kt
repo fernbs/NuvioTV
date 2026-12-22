@@ -55,7 +55,9 @@ internal fun tvfreakHomeRows(
 }
 
 private val watchingCatalogs = setOf("tvf_watching", "tvf_movies_watching")
-private val savedCatalogs = setOf("tvf_series_pending", "tvf_movies_pending")
+internal val savedCatalogs = setOf("tvf_series_pending", "tvf_movies_pending")
+
+internal val typedCatalogs = savedCatalogs + discovery
 
 // Alternate series and movies while preserving each source's ranking, actions
 // and typed IDs. A TV and a film can share a numeric TMDB ID.
@@ -94,13 +96,17 @@ internal fun tvfreakViewingRows(rows: List<HeroCarouselRow>, title: String): Lis
 }
 
 internal fun tvfreakHomeGroups(
-    rows: List<HeroCarouselRow>, watching: String, saved: String,
+    rows: List<HeroCarouselRow>, watching: String, savedSeries: String, savedMovies: String,
     pickSeries: String, pickMovies: String
 ): Map<TvfreakSection, List<HeroCarouselRow>> {
     val sources = tvfreakViewingRows(rows, watching).groupBy { it.tvfreakSection() }
     val home = buildList {
         addAll(sources[TvfreakSection.NOW].orEmpty())
-        mergedRow(sources[TvfreakSection.SAVED].orEmpty(), "tvfreak_saved", saved)?.let { add(it) }
+        val saved = sources[TvfreakSection.SAVED].orEmpty()
+        for (id in savedCatalogs) {
+            val title = if (id == "tvf_series_pending") savedSeries else savedMovies
+            mergedRow(saved.filter { it.catalogId == id }, id, title)?.let { add(it) }
+        }
         val (series, movies) = sources[TvfreakSection.PICKS].orEmpty().partition {
             it.catalogId == "tvf_recs_series" || it.catalogId == "tvf_similar_series"
         }
@@ -123,7 +129,8 @@ internal fun tvfreakShelves(
     catalogs: List<CatalogRow>,
     continuing: List<ContinueWatchingItem>,
     grid: List<GridItem> = emptyList(),
-    savedTitle: String? = null,
+    savedSeries: String? = null,
+    savedMovies: String? = null,
     pickSeries: String? = null,
     pickMovies: String? = null
 ): TvfreakShelves {
@@ -136,19 +143,13 @@ internal fun tvfreakShelves(
             !it.id.startsWith("__placeholder_") && seen.add(it.apiType to it.id)
         }) }.filter { it.items.isNotEmpty() }
 
-    fun priority(addon: String, catalog: String) = when {
-        addon != TVFREAK_ADDON -> 3
-        catalog in savedCatalogs -> 0
-        catalog == "tvf_recs_series" -> 1
-        catalog == "tvf_recs_movies" -> 2
-        else -> 3
-    }
-    fun title(addon: String, catalog: String): String? = when (priority(addon, catalog)) {
-        0 -> savedTitle
-        1 -> pickSeries
-        2 -> pickMovies
-        else -> null
-    }
+    val titles = linkedMapOf(
+        "tvf_series_pending" to savedSeries, "tvf_movies_pending" to savedMovies,
+        "tvf_recs_series" to pickSeries, "tvf_recs_movies" to pickMovies
+    )
+    fun priority(addon: String, catalog: String) =
+        if (addon == TVFREAK_ADDON && catalog in titles) titles.keys.indexOf(catalog) else titles.size
+    fun title(addon: String, catalog: String) = titles[catalog].takeIf { addon == TVFREAK_ADDON }
     val rows = filtered.mapNotNull { entry ->
         when (entry) {
             is HomeRow.Catalog -> with(entry.row) {
@@ -158,7 +159,7 @@ internal fun tvfreakShelves(
             is HomeRow.PlaceholderCatalog -> entry.takeUnless { it.addonId == TVFREAK_ADDON && it.catalogId in watchingCatalogs }
             else -> entry
         }
-    }.sortedBy { if (it is HomeRow.Catalog) priority(it.row.addonId, it.row.catalogId) else 3 }
+    }.sortedBy { if (it is HomeRow.Catalog) priority(it.row.addonId, it.row.catalogId) else titles.size }
 
     val pending = rows.filterIsInstance<HomeRow.Catalog>().map { it.row }
         .filter { it.addonId == TVFREAK_ADDON && it.catalogId in savedCatalogs }
@@ -182,7 +183,7 @@ internal fun tvfreakShelves(
             is GridItem.SectionDivider -> priority(it.addonId, it.catalogId)
             is GridItem.Content -> priority(it.addonId, it.catalogId)
             is GridItem.SeeAll -> priority(it.addonId, it.catalogId)
-            else -> 3
+            else -> titles.size
         }
     }
     return TvfreakShelves(rows, extras, visible)

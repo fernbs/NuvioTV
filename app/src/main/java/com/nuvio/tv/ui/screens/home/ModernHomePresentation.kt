@@ -4,6 +4,7 @@ import android.content.Context
 import androidx.compose.runtime.Immutable
 import com.nuvio.tv.LocaleCache
 import com.nuvio.tv.R
+import com.nuvio.tv.ui.screens.home.tvfreak.isPersonalList
 import com.nuvio.tv.core.util.withAppLocale
 import com.nuvio.tv.domain.model.CatalogRow
 import com.nuvio.tv.domain.model.Collection
@@ -166,7 +167,8 @@ internal fun buildModernHomePresentation(
                             key = rowKey,
                             title = catalogRowTitle(
                                 row = row,
-                                showCatalogTypeSuffix = input.showCatalogTypeSuffix,
+                                showCatalogTypeSuffix = input.showCatalogTypeSuffix &&
+                                    !row.catalogId.isPersonalList(row.addonId),
                                 strTypeMovie = strTypeMovie,
                                 strTypeSeries = strTypeSeries
                             ),
@@ -305,7 +307,7 @@ internal fun buildModernHomePresentation(
                             )
                         )
                     }.asStable()
-                    val placeholderTitle = if (input.showCatalogTypeSuffix) {
+                    val placeholderTitle = if (input.showCatalogTypeSuffix && !homeRow.catalogId.isPersonalList(homeRow.addonId)) {
                         homeRow.displayTitle
                     } else {
                         homeRow.catalogName.replaceFirstChar { it.uppercase() }

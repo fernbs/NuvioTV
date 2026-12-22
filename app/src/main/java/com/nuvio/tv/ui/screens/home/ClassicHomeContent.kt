@@ -74,7 +74,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.tv.material3.MaterialTheme
 import com.nuvio.tv.R
 import com.nuvio.tv.ui.screens.home.tvfreak.TVFREAK_ADDON
-import com.nuvio.tv.ui.screens.home.tvfreak.discovery
+import com.nuvio.tv.ui.screens.home.tvfreak.typedCatalogs
 
 private class FocusSnapshot(
     var rowIndex: Int,
@@ -274,15 +274,16 @@ fun ClassicHomeContent(
             focusState.verticalScrollIndex == 0 &&
             focusState.verticalScrollOffset == 0
     }
-    val savedTitle = stringResource(R.string.library_watchlist)
+    val savedSeries = stringResource(R.string.tvfreak_saved_series)
+    val savedMovies = stringResource(R.string.tvfreak_saved_movies)
     val pickSeries = stringResource(R.string.tvfreak_picks_series)
     val pickMovies = stringResource(R.string.tvfreak_picks_movies)
-    val shelves = remember(savedTitle, pickSeries, pickMovies, uiState.homeRows, uiState.catalogRows, uiState.continueWatchingItems,
+    val shelves = remember(savedSeries, savedMovies, pickSeries, pickMovies, uiState.homeRows, uiState.catalogRows, uiState.continueWatchingItems,
         uiState.continueWatchingEnabled, uiState.gridItems) {
         com.nuvio.tv.ui.screens.home.tvfreak.tvfreakShelves( // TVFREAK
             uiState.homeRows, uiState.catalogRows,
             if (uiState.continueWatchingEnabled) uiState.continueWatchingItems else emptyList(),
-            uiState.gridItems, savedTitle, pickSeries, pickMovies
+            uiState.gridItems, savedSeries, savedMovies, pickSeries, pickMovies
         )
     }
     val seriesCards = shelves.extras.takeIf { it.isNotEmpty() }?.let {
@@ -873,7 +874,7 @@ fun ClassicHomeContent(
                         showImdbRatings = uiState.homeImdbRatingsVisibility.showRatings,
                         showAddonName = uiState.catalogAddonNameEnabled,
                         showCatalogTypeSuffix = uiState.catalogTypeSuffixEnabled &&
-                            !(catalogRow.addonId == TVFREAK_ADDON && catalogRow.catalogId in discovery),
+                            !(catalogRow.addonId == TVFREAK_ADDON && catalogRow.catalogId in typedCatalogs),
                         focusedPosterBackdropExpandEnabled = uiState.focusedPosterBackdropExpandEnabled,
                         focusedPosterBackdropExpandDelaySeconds = uiState.focusedPosterBackdropExpandDelaySeconds,
                         focusedPosterBackdropTrailerEnabled = uiState.focusedPosterBackdropTrailerEnabled,

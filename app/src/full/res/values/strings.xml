@@ -91,6 +91,27 @@
     <string name="watchlist_added">Saved to Watchlist</string>
     <string name="watchlist_removed">Removed from Watchlist</string>
     <string name="tvfreak_picks">For you</string>
+    <string name="tvfreak_saved_series">Watchlist · Series</string>
+    <string name="tvfreak_saved_movies">Watchlist · Movies</string>
+    <string name="tvfreak_list_filters">List filters</string>
+    <string name="tvfreak_all_lists">All lists</string>
+    <string name="tvfreak_list">List</string>
+    <string name="tvfreak_filter_button">Filters</string>
+    <string name="tvfreak_no_matches">No matches</string>
+    <string name="tvfreak_empty_filter">No titles match the filters for this list.</string>
+    <string-array name="tvfreak_list_types">
+        <item>Content</item>
+        <item>All</item>
+        <item>Series</item>
+        <item>Movies</item>
+    </string-array>
+    <string-array name="tvfreak_list_order">
+        <item>Sort by</item>
+        <item>Original</item>
+        <item>Title A–Z</item>
+        <item>Newest first</item>
+        <item>Oldest first</item>
+    </string-array>
     <string name="tvfreak_picks_series">For you · Series</string>
     <string name="tvfreak_picks_movies">For you · Movies</string>
     <string name="tvfreak_next">Upcoming</string>
